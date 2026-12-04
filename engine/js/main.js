@@ -47,31 +47,49 @@ async function preview() {
   fit();
   stage.render(level.T0);
   const audio = new Audio(`${base}${level.meta.audio}`);
-  let t0 = null, playing = false;
+  let t0 = null, playing = false, clickOn = false, lastHit = -1, actx = null;
+  const playClick = (vocal) => {
+    if (!clickOn) return;
+    if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+    const nowT = actx.currentTime, osc = actx.createOscillator(), g = actx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(vocal ? 1280 : 660, nowT);
+    osc.frequency.exponentialRampToValueAtTime(vocal ? 760 : 340, nowT + 0.035);
+    g.gain.setValueAtTime(0.28, nowT);
+    g.gain.exponentialRampToValueAtTime(0.001, nowT + 0.045);
+    osc.connect(g).connect(actx.destination);
+    osc.start(nowT); osc.stop(nowT + 0.05);
+  };
   const now = () => (!playing ? level.T0 : audio.paused && audio.currentTime === 0 ? level.T0 + (performance.now() - t0) / 1000 : audio.currentTime);
   $('go').onclick = () => {
     $('go').style.display = 'none';
-    playing = true; t0 = performance.now(); audio.currentTime = 0;
+    playing = true; t0 = performance.now(); audio.currentTime = 0; lastHit = -1;
     setTimeout(() => audio.play(), -level.T0 * 1000);
   };
   if (level.meta.loop) {      // 循环片：音乐放完接着走到 T1，再从第一帧重新来
     audio.addEventListener('ended', () => {
       const tEnd = audio.duration;
-      audio.currentTime = 0;
+      audio.currentTime = 0; lastHit = -1;
       t0 = performance.now() - (tEnd - level.T0) * 1000;
       setTimeout(() => { t0 = performance.now(); setTimeout(() => audio.play(), -level.T0 * 1000); }, Math.max(0, level.T1 - tEnd) * 1000);
     });
   }
   addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowRight') audio.currentTime += 5;
-    if (e.key === 'ArrowLeft') audio.currentTime = Math.max(0.01, audio.currentTime - 5);
+    if (e.key === 'ArrowRight') { audio.currentTime += 5; lastHit = -1; }
+    if (e.key === 'ArrowLeft') { audio.currentTime = Math.max(0.01, audio.currentTime - 5); lastHit = -1; }
     if (e.key === ' ') audio.paused ? audio.play() : audio.pause();
+    if (e.key === 'c' || e.key === 'C') clickOn = !clickOn;
   });
   const loop = () => {
     const t = now();
     stage.render(t);
+    const hi = level.hitBefore(t);
+    if (playing && !audio.paused && hi > lastHit && lastHit >= -1) {
+      if (lastHit >= 0 && hi - lastHit <= 2) playClick(level.hits[hi]?.vocal);
+      lastHit = hi;
+    }
     const sec = level.secs[level.secAt(t)];
-    $('hud').textContent = `${t.toFixed(1)}s · ${sec.name} · 空格暂停 ←→ 快退快进`;
+    $('hud').textContent = `${t.toFixed(1)}s · ${sec.name} · [${level.meta.style}/${level.meta.hero}] · 空格暂停 ←→ 跳转 · C 键${clickOn ? '关' : '开'}卡点音效`;
     requestAnimationFrame(loop);
   };
   loop();

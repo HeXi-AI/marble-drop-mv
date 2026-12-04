@@ -1,27 +1,34 @@
 ---
 name: 小球坠落通用版
-description: 把一首现成的歌（mp3 / wav / m4a）做成“小球沿着墙一路弹跳下落”的卡点 MV，不需要语音识别模型，也不需要图片生成模型：一条命令做完。一颗玻璃弹珠在墙上的 3D 小道具（36 种）和图片立牌（64 个）之间弹跳，有人声的地方每个字碰一次，没人声的地方踩拍点；真实歌词一句一句写在墙上；道具、墙色、氛围（雨、风、雪、花瓣……）和墙上的贴纸（自带 320 个图标、20 个主题）按歌词关键词自动搭配；成片首尾相接可以无限循环；封面是成片第一帧。流程：问歌名和歌手 → make.py（搜歌词 → 纯算法定人声卡点 → 自动分段配道具 → three.js 逐帧渲染 1080×1920 60fps → 配上原曲）→ 把制作报告里带 ⚠ 的几条告诉用户。可选升级：装人声分离模型（约 500 MB）让卡点更准；有图片模型时往图库里加图标。Use when the user asks for a 小球坠落 / 小球下落 / 弹珠 / 音乐小球 / 卡点小球 video or a marble-drop music visualizer; works without any speech-recognition or image-generation model. 只依赖 Python、ffmpeg、Node 和一个 Chrome / Edge 浏览器，mac / Windows / Linux 都能跑。
+description: 把一首现成的歌（mp3 / wav / m4a）做成“沿墙弹跳下落”的高精度卡点 MV：支持 12 种音乐视觉风格（classic 糖果 / guofeng 国风宣纸水墨 / jazz 爵士暗场黑胶 / campus 校园作业本 / western 欧美赛博霓虹 / country 乡村复古木屋 / rock 摇滚燃场 / classical 古典音乐厅 / citypop 港风落日霓虹 / lofi 雨夜书房 / anime 二次元晴空 / hiphop 说唱街头涂鸦）与多形态可替换主角（marble 风格弹珠 / stickman 线条小人跑酷 / pudding-dog 专属四态卡通布丁柴犬 / custom 自定义宠物角色，支持 add_hero.py 一键导入）。支持 Demucs 四轨分离（vocals/drums/bass/other）与多模式精准卡点（smart / vocal / groove / melody）、副歌多道具混搭高潮脉冲、快速听觉验点（verify_sync.py）与 --preset share|hd|master 体积档位；62 种 3D 道具、64 个图片立牌、19 种氛围粒子，成片首尾无缝循环。Use when the user asks for a 小球坠落 / 小球下落 / 弹珠 / 线条小人 / 布丁小狗 / 音乐小球 / 卡点小球 video or a marble-drop music visualizer.
 ---
 
-# 小球坠落通用版
+# 小球坠落通用版 v2.0（12 大曲风 · 62 种 3D 道具 · 多主角 · 四轨精准卡点）
 
 `$S` = 本文件所在目录下的 `scripts/`。下面的命令里把 `$S` 换成它的绝对路径。Windows 上 `python3` 写成 `python`。
 
-成品：片头墙上写着歌名和歌手，一颗弹珠从轨道上滚下来，在墙上的小道具之间一路弹跳下落，镜头跟着往下走。有人声时每个字碰一次，没人声时踩拍点。真实歌词一句一句写在墙上，没人声的间隔里写“记得点赞”“记得关注”。最后球落回开头的轨道口，最后一帧和第一帧一样，可以无限循环。
-
 ## 照着做（一共三步）
 
-### 第 1 步：问清歌名和歌手
+### 第 1 步：问清歌名、歌手，以及想要的风格、主角与画质档位
 
-用户没说就先问（文件名里看得出来就不用问）。纯音乐不用歌手。
+- 歌名和歌手（纯音乐不用歌手）。
+- **12 种音乐视觉风格**（支持 `--style auto` 自动识别）：
+  - `guofeng`（国风宣纸水墨）· `jazz`（爵士暗场黑胶）· `campus`（校园作业本）· `western`（欧美赛博霓虹）· `country`（乡村复古木屋）· `classic`（经典糖果）
+  - `rock`（摇滚燃场金属）· `classical`（古典音乐厅）· `citypop`（港风落日霓虹）· `lofi`（Lo-Fi 雨夜书房）· `anime`（二次元日系晴空）· `hiphop`（说唱街头涂鸦）
+- **主角形态**：`marble`（多材质拖尾弹珠）· `stickman`（线条小人跑酷：滑行、压扁、360° 前空翻）· `pudding-dog`（四态卡通布丁柴犬）· `custom`（单工程自定义立绘，可用 `add_hero.py` 一键切图导入任何宠物/IP）。
+- **卡点模式**（默认 `smart`）：`smart`（人声+多轨智能混合，副歌不漏字、无鼓前奏跟真实旋律）· `vocal`（人声逐字）· `groove`（鼓点律动）· `melody`（旋律乐器）。
+- **导出体积档位**（默认 `hd`）：`share`（30fps ~60 MB 极速微信/小红书分享）· `hd`（60fps ~110 MB 精简高清）· `master`（60fps 高码率归档）。
 
 ### 第 2 步：跑一条命令
 
 ```bash
-python3 $S/make.py <音乐文件> --title <歌名> --artist <歌手>
+python3 $S/make.py <音乐文件> --title <歌名> --artist <歌手> \
+  --style citypop --hero pudding-dog --sync smart --preset hd --separate --verify-sync
 ```
 
 - 在**当前文件夹**里建 `小球坠落_<歌名>/`，成片、封面、报告都在里面。想放别处加 `--dir <目录>`。
+- 推荐加 `--separate` 启用 Demucs 四轨分离（`vocals` + `drums` + `bass` + `other`，首次下载约 500 MB，自动兼容 Python 3.13/3.14），人声与鼓点/旋律卡点精准度大幅提升。
+- 加 `--verify-sync`（或 `--stop shots`）会额外生成 `work/sync_preview.mp3`（把每次碰撞合成清脆敲击音叠在原曲上），几秒钟即可用耳朵验收卡点是否丝丝入扣；如果听感整体略偏早/晚，改 `plan.json` 的 `"offset"`（如 `-0.015`）微调即可。
 - 4 分半的歌总共约 5–8 分钟（渲染占大头）。命令的超时时间给 20 分钟，或放后台跑。
 - 纯音乐 / 不要歌词：加 `--no-lyrics`。自己有带时间轴的歌词：加 `--lrc 歌词.lrc`。
 - 中途失败，照它打印的提示处理后**重跑同一条命令**，做过的步骤会接着用。
@@ -75,14 +82,24 @@ python3 $S/make.py <同样的参数> --themes love,night      # 只用这几个�
 
 ### 可用的名字
 
-**3D 道具 36 个**（图：`assets/道具一览.jpg`）
+**3D 道具 62 个**（图：`assets/道具一览.jpg`）
 
-- 板类（球落在板面上）：`bar` 木琴键 · `tile` 发光玻璃砖 · `book` 书 · `drum` 小鼓 · `piano` 钢琴键 · `cassette` 磁带 · `cymbal` 镲片 · `donut` 甜甜圈 · `macaron` 马卡龙 · `lotus` 荷叶 · `keycap` 键帽 · `tamb` 铃鼓
-- 圆类（球碰在圆周上）：`flower` 花 · `cloud` 云 · `umbrella` 雨伞 · `sun` 笑脸太阳 · `heart` 爱心 · `star` 星星 · `bell` 铃碗 · `mushroom` 蘑菇 · `note` 音符 · `vinyl` 黑胶唱片 · `moon` 月牙 · `cat` 猫猫头 · `bear` 小熊头 · `bunny` 兔兔头 · `duck` 小黄鸭 · `balloon` 气球 · `lollipop` 棒棒糖 · `strawberry` 草莓 · `lantern` 灯笼 · `planet` 土星 · `snowflake` 雪花 · `leaf` 叶子 · `fish` 小鱼 · `mic` 麦克风
+- 板类（落在板面上）：`bar` 木琴键 · `tile` 发光玻璃砖 · `book` 书 · `drum` 小鼓 · `piano` 钢琴键 · `cassette` 磁带 · `cymbal` 镲片 · `donut` 甜甜圈 · `macaron` 马卡龙 · `lotus` 荷叶 · `keycap` 键帽 · `tamb` 铃鼓 · `guqin` 古琴 · `pipa` 琵琶 · `flute` 竹笛 · `teacup` 青花茶盏 · `coffee` 咖啡杯 · `guitar` 木吉他 · `eguitar` 电吉他 · `violin` 小提琴 · `amp` 摇滚音箱 · `tv` 复古电视 · `boombox` 复古音响 · `skateboard` 滑板 · `plane` 纸飞机 · `chalkboard` 小黑板 · `synth` 霓虹合成器
+- 圆类（碰在圆周上）：`flower` 花 · `cloud` 云 · `umbrella` 雨伞 · `sun` 笑脸太阳 · `heart` 爱心 · `star` 星星 · `bell` 铃碗 · `mushroom` 蘑菇 · `note` 音符 · `vinyl` 黑胶唱片 · `moon` 月牙 · `cat` 猫猫头 · `bear` 小熊头 · `bunny` 兔兔头 · `duck` 小黄鸭 · `balloon` 气球 · `lollipop` 棒棒糖 · `strawberry` 草莓 · `lantern` 灯笼 · `planet` 土星 · `snowflake` 雪花 · `leaf` 叶子 · `fish` 小鱼 · `mic` 麦克风 · `fan` 折扇 · `jade` 玉佩 · `sax` 萨克斯 · `disco` 迪斯科球 · `bolt` 霓虹闪电 · `cocktail` 鸡尾酒杯 · `crown` 皇冠 · `gramophone` 留声机 · `metronome` 节拍器 · `lamp` 暖光台灯 · `headphone` 头戴耳机
 
 **图片立牌 4 组 64 个**（图：`assets/立牌一览.jpg`）：`pic:pets` 团子动物 · `pic:beats` 音乐圆物 · `pic:sweets` 甜点水果 · `pic:sky` 天空奇趣。整组 16 个轮着用写 `"pic:pets"`，只用一个写 `"pic:pets/cat"`。
 
-**氛围 11 种**：`rain` 雨 · `storm` 暴风雨（带闪电）· `wind` 刮风 · `snow` 雪 · `petal` 花瓣 · `leaf` 落叶 · `note` 音符 · `heart` 小爱心 · `spark` 闪光 · `star` 星星 · `bubble` 泡泡
+**氛围 19 种**：`rain` 雨 · `storm` 暴风雨（带闪电）· `wind` 刮风 · `snow` 雪 · `petal` 花瓣 · `leaf` 落叶 · `note` 音符 · `heart` 小爱心 · `spark` 闪光 · `star` 星星 · `bubble` 泡泡 · `ink` 水墨晕点 · `gold` 爵士金粉 · `chalk` 粉笔灰 · `neon` 霓虹星火 · `dust` 乡村暖尘 · `ember` 摇滚火星 · `sunset` 港风落日星尘 · `speed` 二次元速度线
+
+### 一键导入自定义宠物 / 卡通主角
+
+准备一张 2×2 四态精灵图（左上待机、右上跃起、左下踩点开心、右下轨道滑行，透明底或绿幕/纯色底均可），运行：
+
+```bash
+python3 $S/add_hero.py 2x2拼图.png --name mypet --zh 旺财
+```
+
+即可登记到 `assets/heroes/mypet/`，之后任意歌曲在 `plan.json` 写 `"hero": "mypet"` 即可召唤上墙！
 
 **贴纸主题 20 个，每个 16 个图标**（图：`assets/icons/_一览.jpg`，清单：`assets/icons/index.json`）
 

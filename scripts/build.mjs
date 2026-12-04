@@ -25,7 +25,7 @@ export function build(proj, quiet = false) {
   if (!quiet) {
     const gaps = lv.hits.slice(1).map((h, i) => h.t - lv.hits[i].t).sort((a, b) => a - b);
     const nv = lv.hits.filter(h => h.vocal).length;
-    console.log(lyrics && lyrics.lines ? `歌词 ${lyrics.lines.length} 句（${lv.meta.lyricMode === 'wall' ? '写在墙上' : lv.meta.lyricMode === 'hud' ? '画面下方逐字点亮' : '不显示'}）；踩人声起音 ${nv} 次，踩拍点 ${lv.hits.length - nv} 次` : '没有 work/lyrics.json：全部踩拍点、不显示歌词（先跑 lyrics.py）');
+    console.log(lyrics && lyrics.lines ? `风格 [${lv.meta.style}] · 主角 [${lv.meta.hero}] · 卡点 [${lv.meta.syncMode}] · 歌词 ${lyrics.lines.length} 句（${lv.meta.lyricMode === 'wall' ? '写在墙上' : lv.meta.lyricMode === 'hud' ? '画面下方逐字点亮' : '不显示'}）；踩人声起音 ${nv} 次，踩鼓/拍/旋律 ${lv.hits.length - nv} 次` : `风格 [${lv.meta.style}] · 主角 [${lv.meta.hero}] · 卡点 [${lv.meta.syncMode}] · 没有 work/lyrics.json：全部踩鼓/拍/旋律点`);
     console.log(`碰撞 ${lv.hits.length} 次，轨道 ${lv.rails.length} 条，贴纸 ${lv.stickers.length} 张，文字 ${lv.decals.length} 条；` +
       `时间 ${lv.T0.toFixed(2)} → ${lv.T1.toFixed(2)} s（片长 ${(lv.T1 - lv.T0).toFixed(2)} s），总落差 ${(-(lv.loop ? lv.loop.dy : lv.cup.y)).toFixed(0)}`);
     if (lv.loop) console.log(`循环结尾：${lv.loop.tLeave.toFixed(2)} s 离开最后一个道具，下落 ${(lv.loop.tLand - lv.loop.tLeave).toFixed(2)} s 回到开头的轨道口，${lv.loop.tRest.toFixed(2)} s 停稳，之后静止 ${(lv.T1 - lv.loop.tRest).toFixed(2)} s 接第一帧`);

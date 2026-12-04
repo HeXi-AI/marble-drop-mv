@@ -49,6 +49,34 @@ export const PROPS = {
   leaf: { kind: 'round', rad: 0.45, smin: 0.62, fx: 'petal' },
   fish: { kind: 'round', rad: 0.44, smin: 0.62, fx: 'drop' },
   mic: { kind: 'round', rad: 0.46, smin: 0.62, fx: 'note' },
+  // 多风格专属 3D 道具
+  fan: { kind: 'round', rad: 0.49, smin: 0.62, fx: 'petal' },
+  guqin: { kind: 'flat', rad: 0.58, smin: 0.52, fx: 'note' },
+  jade: { kind: 'round', rad: 0.47, smin: 0.62, fx: 'ink' },
+  sax: { kind: 'round', rad: 0.48, smin: 0.62, fx: 'spark' },
+  coffee: { kind: 'flat', rad: 0.50, smin: 0.56, fx: 'spark' },
+  guitar: { kind: 'flat', rad: 0.56, smin: 0.52, fx: 'note' },
+  plane: { kind: 'flat', rad: 0.54, smin: 0.54, fx: 'paper' },
+  chalkboard: { kind: 'flat', rad: 0.56, smin: 0.52, fx: 'spark' },
+  synth: { kind: 'flat', rad: 0.56, smin: 0.52, fx: 'spark' },
+  disco: { kind: 'round', rad: 0.48, smin: 0.62, fx: 'spark' },
+  // v2.0 扩充 16 个风格专属 3D 道具（总计 62 个）
+  pipa: { kind: 'flat', rad: 0.56, smin: 0.52, fx: 'note' },
+  flute: { kind: 'flat', rad: 0.58, smin: 0.50, fx: 'petal' },
+  teacup: { kind: 'flat', rad: 0.49, smin: 0.56, fx: 'ink' },
+  eguitar: { kind: 'flat', rad: 0.58, smin: 0.52, fx: 'spark' },
+  amp: { kind: 'flat', rad: 0.54, smin: 0.54, fx: 'spark' },
+  bolt: { kind: 'round', rad: 0.47, smin: 0.62, fx: 'spark' },
+  tv: { kind: 'flat', rad: 0.52, smin: 0.55, fx: 'spark' },
+  cocktail: { kind: 'round', rad: 0.47, smin: 0.62, fx: 'spark' },
+  boombox: { kind: 'flat', rad: 0.56, smin: 0.52, fx: 'note' },
+  skateboard: { kind: 'flat', rad: 0.58, smin: 0.50, fx: 'spark' },
+  crown: { kind: 'round', rad: 0.47, smin: 0.62, fx: 'star' },
+  violin: { kind: 'flat', rad: 0.56, smin: 0.52, fx: 'note' },
+  gramophone: { kind: 'round', rad: 0.49, smin: 0.62, fx: 'note' },
+  metronome: { kind: 'round', rad: 0.46, smin: 0.62, fx: 'spark' },
+  lamp: { kind: 'round', rad: 0.47, smin: 0.62, fx: 'spark' },
+  headphone: { kind: 'round', rad: 0.48, smin: 0.62, fx: 'note' },
 };
 
 // 走位风格：u 横向速度，k 每秒下落，dropFlip / dropRun 折返 / 同向时的最小落差，
@@ -92,6 +120,33 @@ export const STYLES = {
   leaf: { ...ZIG, u: 4.2, dxMax: 2.5, maxRun: 2 },
   fish: { ...ZIG, u: 4.1 },
   mic: { ...ZIG },
+  // 多风格专属 3D 道具走位
+  fan: { ...ZIG, u: 4.1, maxRun: 2 },
+  guqin: { ...RUN, maxRun: 4 },
+  jade: { ...RUN, u: 3.5, dxMin: 1.1, maxRun: 3, dropRun: 0.28 },
+  sax: { ...ZIG, maxRun: 2, flipDur: 0.45 },
+  coffee: { ...RUN, maxRun: 3, flipDur: 0.45 },
+  guitar: { ...RUN, u: 3.5, maxRun: 3, dxMin: 1.15, dropRun: 0.26 },
+  plane: { ...ZIG, u: 4.2, dxMax: 2.5, maxRun: 2 },
+  chalkboard: { ...RUN, u: 3.4, maxRun: 3, dxMin: 1.2, dropRun: 0.3 },
+  synth: { ...RUN, maxRun: 4 },
+  disco: { ...ZIG, maxRun: 2, flipDur: 0.45 },
+  pipa: { ...RUN, u: 3.5, maxRun: 3, dxMin: 1.15, dropRun: 0.26 },
+  flute: { ...RUN, maxRun: 4 },
+  teacup: { ...RUN, maxRun: 3, flipDur: 0.45 },
+  eguitar: { ...RUN, u: 3.6, maxRun: 4, dxMin: 1.1 },
+  amp: { ...RUN, maxRun: 3, flipDur: 0.45 },
+  bolt: { ...ZIG, u: 4.3, maxRun: 2 },
+  tv: { ...RUN, maxRun: 3, flipDur: 0.45 },
+  cocktail: { ...ZIG, maxRun: 2, flipDur: 0.45 },
+  boombox: { ...RUN, maxRun: 3, flipDur: 0.45 },
+  skateboard: { ...RUN, maxRun: 4 },
+  crown: { ...ZIG, maxRun: 2, flipDur: 0.45 },
+  violin: { ...RUN, u: 3.5, maxRun: 3, dxMin: 1.15, dropRun: 0.26 },
+  gramophone: { ...ZIG, maxRun: 2, flipDur: 0.45 },
+  metronome: { ...ZIG, maxRun: 2 },
+  lamp: { ...ZIG, maxRun: 2, flipDur: 0.45 },
+  headphone: { ...ZIG, u: 4.1, maxRun: 2 },
 };
 
 // 图片立牌道具（assets/props 里的图，plan 里写 "pic:pets" / "pic:pets/cat"）：碰撞外形一律按圆算。
@@ -104,7 +159,7 @@ export function registerPics(pics) {
 }
 
 // 氛围（plan 里每段的 fx）：一种、"rain+wind" 这样加起来写、或数组都行；每种怎么画在 scene.js 的 AMBIENT / FX_LAYERS
-export const FX_NAMES = ['rain', 'storm', 'wind', 'petal', 'leaf', 'note', 'heart', 'spark', 'star', 'snow', 'bubble'];
+export const FX_NAMES = ['rain', 'storm', 'wind', 'petal', 'leaf', 'note', 'heart', 'spark', 'star', 'snow', 'bubble', 'ink', 'gold', 'chalk', 'neon', 'dust', 'ember', 'sunset', 'speed'];
 
 export function mulberry32(a) {
   return function () {
@@ -129,68 +184,133 @@ function surfDist(o, x, y) {
 
 // ---------------------------------------------------------------- 选出碰撞时刻
 
-// 没有人声的地方：beats.grid 里每一拍都碰一次，半拍只在起音够强时碰。
-// 有人声的地方（lyrics.windows）：只踩人声起音（lyrics.onsets，每个音节唱出来的那一刻），不踩鼓点；
-// 两个音节之间空得太久（长音、换气）才用拍点补上。带轨道的段落开头留出一段空档给轨道。
+// 支持多模式卡点（plan.syncMode）：
+//   smart（默认）：有歌词处踩精准人声起音（去机械 16 分强吸附 + 听视觉提前量微调），无人声处优先踩干净鼓点/旋律起音
+//   vocal：纯人声逐字模式
+//   groove：鼓点/律动模式（优先用 Demucs drums 轨的鼓击，适合爵士/欧美/摇滚/舞曲）
+//   melody：旋律/乐器模式（无人声处优先用 Demucs other 轨的乐器起音，适合国风/乡村/民谣/钢琴）
 export function selectHits(plan, beats, lyrics) {
   const secs = plan.sections;
   const beat = 60 / beats.bpm;
   const offset = plan.offset ?? 0;
   const start = plan.start ?? beats.first ?? 0;
   const end = plan.end ?? beats.last ?? beats.duration;
+  const syncMode = plan.syncMode || (plan.vocal === false ? 'groove' : 'smart');
   const secAt = (t) => { let k = 0; while (k + 1 < secs.length && secs[k + 1].t <= t + 0.06) k++; return k; };
-  // 默认密度看速度：一拍 ≥ 0.62 s（慢歌）时半拍也都碰，否则每拍碰一次、半拍只在起音够强时碰
   const auto = beat >= 0.62 ? 'half' : 'beat';
   const b0 = (beats.grid.find(p => p.level === 0 && p.t >= start - 0.03) || { beat: 0 }).beat;
+  const minGap = plan.minGap ?? 0.19;
+  const vocalMinGap = plan.vocalMinGap ?? 0.105; // 人声快速连字（如“未央”“匆忙”“紧张”仅 0.11–0.16s）绝不吞字！
+
+  // 辅助：用干净的外部起音列表（鼓轨 / 旋律轨）做就近吸附
+  const snapList = (arr, t, tol) => {
+    if (!arr || !arr.length) return null;
+    let lo = 0, hi = arr.length - 1;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (arr[m].t < t) lo = m + 1; else hi = m; }
+    let best = null, bd = tol;
+    for (let k = Math.max(0, lo - 1); k <= Math.min(arr.length - 1, lo + 1); k++) {
+      const d = Math.abs(arr[k].t - t);
+      if (d < bd) { bd = d; best = arr[k]; }
+    }
+    return best;
+  };
+
   let ev = [];
-  for (const p of beats.grid) {
-    if (p.t < start - 0.03 || p.t > end + 0.03) continue;
-    const k = secAt(p.t), sec = secs[k];
-    const half = sec.half ?? plan.half ?? 0.3, quarter = sec.quarter ?? plan.quarter ?? 0.4;
-    const dens = sec.density || plan.density || auto;
-    const every = sec.every ?? plan.every ?? 1;
-    let take;
-    if (p.level === 0) take = (dens !== 'onset' || p.s >= 0.15) && (p.beat - b0) % every === 0;
-    else if (p.level === 1) take = every === 1 && dens !== 'beatonly' && (dens === 'half' || p.s >= half);
-    else take = every === 1 && dens === 'half' && p.s >= quarter;
-    if (!take) continue;
-    const t = (p.s >= 0.3 && Math.abs(p.tp - p.t) < 0.05 ? p.tp : p.t) + offset;
-    ev.push({ t, grid: p.t, s: p.s, lo: p.lo, hi: p.hi, level: p.level, sec: k });
+  const drums = beats.drums_onsets || [];
+  const melody = beats.melody_onsets || [];
+  const hasStems = drums.length >= 16 || melody.length >= 12;
+
+  if (syncMode === 'groove' && drums.length >= 16) {
+    // 律动鼓点模式：直接采纳干净鼓轨里的真实强敲击（保留爵士 Swing / 三连音 / 切分律动！）
+    const dMin = plan.drumMin ?? 0.26;
+    const cand = drums.filter(d => d.t >= start - 0.03 && d.t <= end + 0.03 && d.s >= dMin)
+      .sort((a, b) => b.s - a.s);
+    const chosen = [];
+    for (const c of cand) {
+      if (!chosen.some(x => Math.abs(x.t - c.t) < Math.max(minGap, 0.2))) chosen.push(c);
+    }
+    chosen.sort((a, b) => a.t - b.t);
+    for (const c of chosen) {
+      ev.push({ t: c.t + offset - 0.012, grid: c.t, s: c.s, lo: c.lo || 0, hi: c.hi || 0, level: c.lo > 0.35 ? 0 : 1, sec: secAt(c.t) });
+    }
+  } else {
+    for (const p of beats.grid) {
+      if (p.t < start - 0.03 || p.t > end + 0.03) continue;
+      const k = secAt(p.t), sec = secs[k];
+      const half = sec.half ?? plan.half ?? 0.3, quarter = sec.quarter ?? plan.quarter ?? 0.4;
+      const dens = sec.density || plan.density || auto;
+      const every = sec.every ?? plan.every ?? 1;
+      let take;
+      if (p.level === 0) take = (dens !== 'onset' || p.s >= 0.15) && (p.beat - b0) % every === 0;
+      else if (p.level === 1) take = every === 1 && dens !== 'beatonly' && (dens === 'half' || p.s >= half);
+      else take = every === 1 && dens === 'half' && p.s >= quarter;
+      if (!take) continue;
+
+      // 多轨精准过滤：有鼓轨时，如果当前区域处于“无鼓前奏/间奏”（前后 1.6 秒没有任何鼓击），
+      // 不要机械每拍乱蹦，只保留真正有乐器起音或明显能量起音的拍点！
+      const nearDrum = drums.length >= 16 ? snapList(drums, p.t, 1.6) : null;
+      const dHit = snapList(drums, p.t, 0.045);
+      const mHit = !dHit ? snapList(melody, p.t, 0.055) : null;
+      if (hasStems && drums.length >= 16 && !nearDrum && !mHit && p.s < 0.45) continue;
+
+      const tRaw = dHit ? dHit.t : (mHit ? mHit.t : (p.s >= 0.25 && Math.abs(p.tp - p.t) < 0.05 ? p.tp : p.t));
+      ev.push({ t: tRaw + offset - 0.010, grid: p.t, s: Math.max(p.s, dHit ? dHit.s : 0, mHit ? mHit.s : 0), lo: p.lo, hi: p.hi, level: p.level, sec: k });
+    }
+    // 无鼓纯乐段或 melody 模式下，把真实的乐器旋律起音补进来（如合成器前奏、古筝、吉他）
+    if ((syncMode === 'melody' || syncMode === 'smart') && melody.length >= 12) {
+      const mMin = syncMode === 'melody' ? 0.28 : 0.32;
+      for (const m of melody) {
+        if (m.t < start || m.t > end || m.s < mMin) continue;
+        if (ev.some(e => Math.abs(e.t - (m.t + offset)) < Math.max(minGap, 0.22))) continue;
+        const nearDrum = drums.length >= 16 ? snapList(drums, m.t, 0.8) : null;
+        if (syncMode === 'smart' && nearDrum) continue;
+        ev.push({ t: m.t + offset - 0.012, grid: m.t, s: m.s, lo: 0, hi: 0, level: 1, sec: secAt(m.t) });
+      }
+    }
   }
-  // 'onset' 密度下空档不超过 2 拍
+
+  // 空档兜底：有鼓区不超过 2 拍，无鼓舒缓前奏允许最多 4 拍大弧线，绝不机械乱蹦
+  ev.sort((a, b) => a.t - b.t);
   const filled = [];
   for (let i = 0; i < ev.length; i++) {
     filled.push(ev[i]);
-    if (i + 1 < ev.length && ev[i + 1].t - ev[i].t > beat * 2.2) {
-      for (const p of beats.grid) {
-        if (p.level === 0 && p.t > ev[i].t + beat * 0.9 && p.t < ev[i + 1].t - beat * 0.9) {
-          filled.push({ t: p.t + offset, grid: p.t, s: p.s, lo: p.lo, hi: p.hi, level: 0, sec: secAt(p.t) });
+    if (i + 1 < ev.length) {
+      const midT = (ev[i].t + ev[i + 1].t) / 2;
+      const quietIntro = drums.length >= 16 && !snapList(drums, midT, 1.6);
+      const maxGap = beat * (quietIntro ? 3.8 : 2.1);
+      if (ev[i + 1].t - ev[i].t > maxGap) {
+        const step = quietIntro ? 2 : 1;
+        let cnt = 0;
+        for (const p of beats.grid) {
+          if (p.level === 0 && p.t > ev[i].t + beat * 0.9 && p.t < ev[i + 1].t - beat * 0.9) {
+            if (cnt++ % step === 0) filled.push({ t: p.t + offset, grid: p.t, s: p.s, lo: p.lo, hi: p.hi, level: 0, sec: secAt(p.t) });
+          }
         }
       }
     }
   }
-  const minGap = plan.minGap ?? 0.19;
   ev = filled.sort((a, b) => a.t - b.t).filter((e, i, arr) => i === 0 || e.t - arr[i - 1].t > minGap);
-  if (lyrics && lyrics.onsets && plan.vocal !== false) {
-    const vmin = plan.vocalMin ?? 0.25, voff = plan.vocalOffset ?? 0.015, hold = plan.vocalHold ?? 0.95, guard = plan.vocalGuard ?? 0.27;
+
+  const useVocal = syncMode !== 'groove' && lyrics && lyrics.onsets && plan.vocal !== false;
+  if (useVocal) {
+    // 听觉-视觉精准咬合：-22 ms 提前量抵消谱通量峰值滞后 + 画面视觉响应延迟；
+    // 保留全部快速连字（vocalMinGap = 0.105s），绝不吞掉「未央 / 匆忙 / 紧张」这类紧挨着的字
+    const vmin = plan.vocalMin ?? 0.22, voff = plan.vocalOffset ?? -0.022, hold = plan.vocalHold ?? 0.92, guard = plan.vocalGuard ?? 0.22;
     const inWin = (t) => lyrics.windows.some(w => t >= w[0] && t <= w[1]);
-    const vq = plan.vocalQuantize ?? 0.045, G16 = beats.grid.map(g => g.t);
-    // 够强的人声起音都算；弱一点的（被长音盖住的快嘴段落）只要歌词里有字落在它上面也算
-    const cand = lyrics.onsets.filter(([t, v, w]) => (v >= vmin || (w && v >= vmin * 0.45)) && inWin(t) && t >= start - 0.03 && t <= end + 0.03)
+    const vq = plan.vocalQuantize ?? 0.015, G16 = beats.grid.map(g => g.t);
+    const cand = lyrics.onsets.filter(([t, v, w]) => (v >= vmin || (w && v >= vmin * 0.35)) && inWin(t) && t >= start - 0.03 && t <= end + 0.03)
       .map(([t, v, w]) => {
-        // 人声大多唱在十六分音符的格点上（略微抢拍）：离格点不到 45 ms 就落到格点上，和伴奏的拍子对齐；离得远的保持原样
         let tt = t + voff;
         if (vq > 0) {
           let lo = 0, hi = G16.length - 1;
           while (lo < hi) { const m = (lo + hi) >> 1; if (G16[m] < tt) lo = m + 1; else hi = m; }
           const g = lo > 0 && tt - G16[lo - 1] < G16[lo] - tt ? G16[lo - 1] : G16[lo];
-          if (Math.abs(g - tt) < vq) tt = g;
+          if (Math.abs(g - tt) < vq) tt = g + voff * 0.5;
         }
         return { t: tt + offset, grid: t, s: Math.min(1, v + (w ? 0.2 : 0)), lo: 0, hi: 0, level: 1, vocal: true };
       });
-    // 挨得太近的两个起音留强的那个
     const V = [];
-    for (const c of cand.slice().sort((a, b) => b.s - a.s)) if (!V.some(v => Math.abs(v.t - c.t) < minGap)) V.push(c);
+    for (const c of cand.slice().sort((a, b) => b.s - a.s)) if (!V.some(v => Math.abs(v.t - c.t) < vocalMinGap)) V.push(c);
     V.sort((a, b) => a.t - b.t);
     const covered = (t) => {
       let lo = 0, hi = V.length - 1;
@@ -683,16 +803,50 @@ function generate(plan, ev, beats, seed, d0, items) {
 export function attach(lv) {
   registerPics(lv.pics);
   const { segs, T0, T1 } = lv;
-  const posRaw = (tau) => {
+  const segAt = (tau) => {
     let lo = 0, hi = segs.length - 1;
     while (lo < hi) { const m = (lo + hi + 1) >> 1; if (segs[m].t0 <= tau) lo = m; else hi = m - 1; }
-    const s = segs[lo];
+    return segs[lo];
+  };
+  const posRaw = (tau) => {
+    const s = segAt(tau);
     if (s.kind === 1) return railAt(lv.rails[s.rail], clamp(tau, s.t0, s.t1));
     if (s.kind === 2) return [s.x, s.y];
     const dt = clamp(tau, s.t0, s.t1) - s.t0;
     return [s.x + s.vx * dt, s.y + s.vy * dt - 0.5 * G * dt * dt];
   };
+  const velRaw = (tau) => {
+    const s = segAt(tau);
+    if (s.kind === 2) return [0, 0];
+    if (s.kind === 1) {
+      const pts = lv.rails[s.rail].pts, tt = clamp(tau, s.t0, s.t1);
+      let lo = 0, hi = pts.length - 1;
+      while (hi - lo > 1) { const m = (lo + hi) >> 1; if (pts[m].t <= tt) lo = m; else hi = m; }
+      const q = pts[lo];
+      return [q.v * q.tx, q.v * q.ty];
+    }
+    const dt = clamp(tau, s.t0, s.t1) - s.t0;
+    return [s.vx, s.vy - G * dt];
+  };
   lv.posAt = posRaw;
+  lv.velAt = velRaw;
+  lv.stateAt = (tau) => {
+    const s = segAt(tau);
+    const vel = velRaw(tau);
+    const hi = lv.hitBefore(tau);
+    const prevHit = hi >= 0 ? lv.hits[hi] : null;
+    const nextHit = hi + 1 < lv.hits.length ? lv.hits[hi + 1] : null;
+    const ageSinceHit = prevHit ? tau - prevHit.t : 99;
+    const timeToNext = nextHit ? nextHit.t - tau : 99;
+    const flightDur = prevHit && nextHit ? nextHit.t - prevHit.t : (s.t1 - s.t0);
+    // 朝向：沿水平速度，静止时固定朝向开场方向 d0，保证首尾循环帧姿态完全一致
+    const dir = Math.abs(vel[0]) > 0.25 ? Math.sign(vel[0]) : (s.kind === 1 ? lv.rails[s.rail].d : lv.d0 || 1);
+    return {
+      segKind: s.kind, onRail: s.kind === 1, resting: s.kind === 2, softBounce: !!s.soft,
+      vel, dir, hitIdx: hi, prevHit, nextHit, ageSinceHit, timeToNext, flightDur,
+      railSlope: s.kind === 1 ? Math.atan2(vel[1], vel[0]) : 0,
+    };
+  };
   // 循环片：把球的路线当成周期的（下一圈 = 这一圈整体挪到“开头副本”的位置），镜头在首尾两头才接得上
   const lp = lv.loop, L = T1 - T0;
   const posExt = !lp ? posRaw : (tau) => {
@@ -1035,9 +1189,8 @@ export function buildLevel(plan, beats, manifest, lyrics, pics) {
   if (ev.length < 2) throw new Error('可用的拍点太少，检查 plan.sections 的时间和 beats.json');
   const mode = plan.lyricMode || 'wall';      // wall = 写在墙上（默认）；hud = 画面下方卡拉OK；none = 不显示
   const lyr = lyrics && mode === 'wall' ? lyricItems(lyrics, plan) : [];
-  // 一字一个八分音符的快歌（《爱在西元前》）：整句里每一跳都不到 0.36 s，挑不出给歌词让横带的那一跳 →
-  // 在这句唱到一半附近去掉一次最弱的人声碰撞，把两跳并成一跳（这个字不碰，换来字写在墙上不被道具挡住）
-  if (plan.bandMerge !== false) for (const it of lyr) {
+  // 默认绝不为了写墙上歌词而删掉任何一次人声卡点（避免听感漏拍！需要时再显式写 "bandMerge": true）
+  if (plan.bandMerge === true) for (const it of lyr) {
     const T = it.t1 - it.t0, tc = it.t0 + clamp(0.5 * T - 0.2, 0.3, 2.0);
     const lo = it.t0 - 0.3, hi = it.t0 + Math.min(Math.max(0.65 * T, 1.3), 2.1);
     const ok = (dt) => dt >= 0.36 && dt <= 1.0;
@@ -1083,6 +1236,7 @@ export function buildLevel(plan, beats, manifest, lyrics, pics) {
   lv.meta = {
     title: plan.title || '', artist: plan.artist || '', subtitle: plan.subtitle ?? plan.artist ?? '', lyricColor: plan.lyricColor || '', lyricY: plan.lyricY, lyricMode: mode, lead: -lv.T0, duration: beats.duration, bpm: beats.bpm,
     audio: plan.audio || '', ball: plan.ball || {}, font: plan.font || '', loop: !!lv.loop,
+    style: plan.style || 'classic', hero: plan.hero || 'marble', heroSprites: plan.heroSprites || null, syncMode: plan.syncMode || (plan.vocal === false ? 'groove' : 'smart'),
     fadeOut: lv.loop ? 0 : plan.fadeOut ?? 1.2, fadeIn: lv.loop ? 0 : plan.fadeIn ?? 0.5,      // 循环片不淡入淡出
     wall: plan.wall || '#e4dcd2', camera: plan.camera || {},
   };
@@ -1090,6 +1244,6 @@ export function buildLevel(plan, beats, manifest, lyrics, pics) {
 }
 
 export function serialize(lv) {
-  const { posAt, spinAt, camAt, hitBefore, secAt, obst, smp, ...rest } = lv;
+  const { posAt, velAt, stateAt, spinAt, camAt, hitBefore, secAt, obst, smp, ...rest } = lv;
   return JSON.stringify(rest);
 }

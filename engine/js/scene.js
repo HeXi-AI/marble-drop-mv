@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { R, ZB, PROPS, CTA_ICON, mulberry32 } from './level.js';
 import { makeProp, makeCup, sharedMaterials, setEnvMap, loadPics } from './props.js';
+import { getStylePack, makeWallTexture } from './themes.js';
+import { createHero } from './heroes.js';
 
 const FOV = 30;
 const FONT = '"HanziPen SC","Wawati SC","Hannotate SC","BallHand","Kaiti SC","STKaiti","KaiTi","PingFang SC","Microsoft YaHei",sans-serif';
@@ -88,6 +90,16 @@ function shapeTextures() {
     g.globalCompositeOperation = 'destination-in'; g.fillStyle = gr; g.fillRect(0, 0, 320, 128);
   });
   mk('bubble', (g) => { g.lineWidth = 6; g.beginPath(); g.arc(48, 48, 38, 0, Math.PI * 2); g.stroke(); g.beginPath(); g.arc(34, 34, 7, 0, Math.PI * 2); g.fill(); });
+  mk('ink', (g) => {
+    // 水墨晕染墨点（中心浓、外缘带一点自然毛边）
+    const gr = g.createRadialGradient(48, 48, 4, 48, 48, 42);
+    gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(0.55, 'rgba(255,255,255,0.65)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(48, 48, 42, 0, Math.PI * 2); g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.8)';
+    for (const [x, y, r] of [[24, 30, 8], [72, 34, 6], [64, 72, 9], [28, 68, 5]]) {
+      g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+    }
+  });
   tex.radial = canvasTex(128, 128, (g) => {
     const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
     gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
@@ -122,19 +134,22 @@ function ballTextures(hex) {
   return { map, emissive };
 }
 
-// ---------------------------------------------------------------- 墙上的字
+// ---------------------------------------------------------------- 墙上的字（按风格主题切换笔触、描边、印章）
 
-function decalMesh(d, font, trash) {
+function decalMesh(d, font, trash, pack) {
+  const dc = pack.decal;
   const cta = d.kind === 'cta';
-  const title = d.kind === 'title' || d.kind === 'lyric' || cta, sub = d.kind === 'sub';      // 歌词和标题一样用粗体
-  const px = 160, pad = 56, lh = px * 1.24;
-  const iw = cta ? px * CTA_ICON : 0;      // “记得点赞”“记得关注”前面的小图标
+  const isTitle = d.kind === 'title';
+  const title = isTitle || d.kind === 'lyric' || cta, sub = d.kind === 'sub';
+  const px = 160, pad = 64, lh = px * 1.24;
+  const iw = cta ? px * CTA_ICON : 0;
+  const stampW = (isTitle && dc.stamp) ? px * 1.05 : 0;
   const lines = d.text.split('\n');
   const c = document.createElement('canvas'), g = c.getContext('2d');
   const f = `${title ? '700 ' : ''}${px}px ${font}`;
   g.font = f;
   const ws = lines.map(l => Math.ceil(g.measureText(l).width)), w = Math.max(...ws);
-  c.width = w + iw + pad * 2; c.height = Math.ceil(lh * lines.length + px * 0.16) + pad * 2;
+  c.width = w + iw + stampW + pad * 2; c.height = Math.ceil(lh * lines.length + px * 0.18) + pad * 2;
   g.font = f;
   g.textBaseline = 'middle';
   g.lineJoin = 'round';
@@ -142,35 +157,90 @@ function decalMesh(d, font, trash) {
     const cy = pad + px * 0.08 + lh * (i + 0.5), x0 = pad + iw + (w - ws[i]) / 2;
     if (cta) ctaIcon(g, d.text, pad + px * 0.5, cy - px * 0.02, px * 0.46);
     if (!sub) {
-      // 彩色记号笔在字下面划一道
       g.save();
-      g.strokeStyle = d.color || '#ffd43b';
-      g.globalAlpha = 0.62;
-      g.lineWidth = px * (title ? 0.34 : 0.38);
+      const bCol = d.color || dc.brushColor || '#ffd43b';
+      g.strokeStyle = bCol;
+      g.fillStyle = bCol;
+      g.globalAlpha = dc.brushAlpha ?? 0.62;
       g.lineCap = 'round';
-      g.beginPath();
-      g.moveTo(x0 + px * 0.1, cy + px * 0.3);
-      g.quadraticCurveTo(x0 + ws[i] / 2, cy + px * 0.22, x0 + ws[i] - px * 0.1, cy + px * 0.34);
-      g.stroke();
+      if (dc.brush === 'ink') {
+        // 国风淡墨/青黛笔刷晕痕
+        g.lineWidth = px * 0.24;
+        g.beginPath();
+        g.moveTo(x0 - px * 0.05, cy + px * 0.28);
+        g.quadraticCurveTo(x0 + ws[i] * 0.5, cy + px * 0.16, x0 + ws[i] + px * 0.1, cy + px * 0.34);
+        g.stroke();
+      } else if (dc.brush === 'goldline') {
+        // 爵士香槟金发光装饰双线
+        g.shadowColor = bCol; g.shadowBlur = 18;
+        g.lineWidth = px * 0.07;
+        g.beginPath();
+        g.moveTo(x0, cy + px * 0.46);
+        g.lineTo(x0 + ws[i], cy + px * 0.46);
+        g.stroke();
+      } else if (dc.brush === 'neonbar') {
+        // 欧美赛博霓虹荧光底条
+        g.shadowColor = bCol; g.shadowBlur = 24;
+        g.lineWidth = px * 0.14;
+        g.beginPath();
+        g.moveTo(x0 - px * 0.04, cy + px * 0.42);
+        g.lineTo(x0 + ws[i] + px * 0.04, cy + px * 0.42);
+        g.stroke();
+      } else if (dc.brush === 'highlighter') {
+        // 校园宽荧光笔高光涂抹
+        g.fillRect(x0 - px * 0.06, cy + px * 0.06, ws[i] + px * 0.12, px * 0.36);
+      } else {
+        g.lineWidth = px * (title ? 0.34 : 0.38);
+        g.beginPath();
+        g.moveTo(x0 + px * 0.1, cy + px * 0.3);
+        g.quadraticCurveTo(x0 + ws[i] / 2, cy + px * 0.22, x0 + ws[i] - px * 0.1, cy + px * 0.34);
+        g.stroke();
+      }
       g.restore();
     }
-    g.strokeStyle = 'rgba(255,255,255,.9)';
-    g.lineWidth = px * 0.11;
-    g.strokeText(line, x0, cy);
-    g.fillStyle = sub ? '#6b645d' : '#3a3633';
+    if (dc.brush === 'neonbar' && !sub) {
+      // 霓虹双层外发光描边
+      g.save();
+      g.shadowColor = dc.stroke; g.shadowBlur = 22;
+      g.strokeStyle = dc.stroke;
+      g.lineWidth = px * 0.13;
+      g.strokeText(line, x0, cy);
+      g.restore();
+    } else {
+      g.strokeStyle = dc.stroke || 'rgba(255,255,255,.9)';
+      g.lineWidth = px * 0.11;
+      g.strokeText(line, x0, cy);
+    }
+    g.fillStyle = sub ? (dc.subFill || '#6b645d') : (dc.fill || '#3a3633');
     g.fillText(line, x0, cy);
+    // 国风标题专属朱红阴文小印章
+    if (isTitle && dc.stamp && i === lines.length - 1) {
+      const sx = x0 + ws[i] + px * 0.22, sy = cy - px * 0.36, sw = px * 0.62;
+      g.save();
+      g.fillStyle = '#c94a38';
+      g.beginPath(); g.roundRect(sx, sy, sw, sw, 10); g.fill();
+      g.strokeStyle = 'rgba(255,248,238,0.85)'; g.lineWidth = 4;
+      g.strokeRect(sx + 7, sy + 7, sw - 14, sw - 14);
+      g.fillStyle = '#fff9ee';
+      g.font = `700 ${Math.round(sw * 0.62)}px ${font}`;
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(dc.stampText || '韵', sx + sw / 2, sy + sw / 2 + 2);
+      g.restore();
+    }
   });
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
   const k = d.size / px;
   const geo = new THREE.PlaneGeometry(c.width * k, c.height * k);
-  const mat = new THREE.MeshStandardMaterial({ map: tex, transparent: true, depthWrite: false, roughness: 0.9, metalness: 0 });
+  const mat = pack.dark
+    ? new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false })
+    : new THREE.MeshStandardMaterial({ map: tex, transparent: true, depthWrite: false, roughness: 0.9, metalness: 0 });
   trash.push(tex, geo, mat);
   const m = new THREE.Mesh(geo, mat);
   m.position.set(d.x, d.y, 0.02);
   m.rotation.z = d.rot || 0;
-  m.receiveShadow = true;
+  m.receiveShadow = !pack.dark;
   m.renderOrder = 2;
   return m;
 }
@@ -198,14 +268,25 @@ function ctaIcon(g, text, cx, cy, r) {
   g.restore();
 }
 
-function railMesh(rail, trash) {
+function railMesh(rail, trash, pack) {
   const g = new THREE.Group();
-  const pts = rail.pts, M = sharedMaterials;
+  const pts = rail.pts, rc = pack.rail;
+  const tubeMat = new THREE.MeshStandardMaterial({
+    color: rc.color, metalness: rc.metalness, roughness: rc.roughness,
+    emissive: rc.emissive || '#000000', emissiveIntensity: rc.emissiveIntensity || 0,
+  });
+  const knobMat = new THREE.MeshStandardMaterial({
+    color: rc.knobColor || rc.color, metalness: rc.metalness * 0.8, roughness: rc.roughness,
+    emissive: rc.style === 'neon' ? rc.knobColor : (rc.emissive || '#000000'),
+    emissiveIntensity: rc.style === 'neon' ? 0.9 : (rc.emissiveIntensity || 0),
+  });
+  trash.push(tubeMat, knobMat);
+  const rad = rc.style === 'bamboo' || rc.style === 'wood' ? 0.036 : 0.03;
   for (const dz of [-0.2, 0.2]) {
     const curve = new THREE.CatmullRomCurve3(pts.map(q => new THREE.Vector3(q.x + q.nx * 0.26, q.y + q.ny * 0.26, ZB + dz)));
-    const geo = new THREE.TubeGeometry(curve, pts.length * 2, 0.03, 8, false);
+    const geo = new THREE.TubeGeometry(curve, pts.length * 2, rad, 8, false);
     trash.push(geo);
-    const m = new THREE.Mesh(geo, M.metal);
+    const m = new THREE.Mesh(geo, tubeMat);
     m.castShadow = m.receiveShadow = true;
     g.add(m);
   }
@@ -220,8 +301,8 @@ function railMesh(rail, trash) {
   const pegGeo = new THREE.CylinderGeometry(0.024, 0.024, 1, 8).rotateX(Math.PI / 2);
   const knobGeo = new THREE.SphereGeometry(0.055, 12, 8);
   trash.push(pegGeo, knobGeo);
-  const pegs = new THREE.InstancedMesh(pegGeo, M.metal, pins.length);
-  const knobs = new THREE.InstancedMesh(knobGeo, M.metal, pins.length + 4);
+  const pegs = new THREE.InstancedMesh(pegGeo, tubeMat, pins.length);
+  const knobs = new THREE.InstancedMesh(knobGeo, knobMat, pins.length + 4);
   const m4 = new THREE.Matrix4();
   pins.forEach((q, i) => {
     const x = q.x + q.nx * 0.315, y = q.y + q.ny * 0.315;
@@ -260,6 +341,16 @@ const AMBIENT = {
   star: { n: 30, tex: 'star', color: '#ffc93c', op: 0.9 },
   snow: { n: 120, tex: 'dot', color: '#ffffff', op: 0.95 },
   bubble: { n: 26, tex: 'bubble', color: '#7fbcf5', op: 0.75 },
+  // 风格专属氛围粒子
+  ink: { n: 28, tex: 'ink', color: '#3b424c', op: 0.42, colors: ['#2f353d', '#4f6d63', '#6b5f52'] },
+  gold: { n: 56, tex: 'dot', color: '#ffd670', op: 0.88, colors: ['#ffd670', '#ffbe55', '#fff2c2'] },
+  chalk: { n: 42, tex: 'dot', color: '#ffffff', op: 0.65, colors: ['#ffffff', '#fff3bf', '#d0ebff', '#ffd6e0'] },
+  neon: { n: 48, tex: 'spark', color: '#00f5d4', op: 0.92, colors: ['#00f5d4', '#ff2e93', '#fee440', '#9b5de5'] },
+  dust: { n: 50, tex: 'dot', color: '#ffe5a3', op: 0.68, colors: ['#ffe5a3', '#fff4d6', '#e8c07d'] },
+  // v2.0 新增氛围粒子（摇滚火星、港风落日星尘、二次元速度闪芒）
+  ember: { n: 55, tex: 'dot', color: '#ff6b35', op: 0.92, colors: ['#ff453a', '#ff8c24', '#ffd43b', '#ff5722'] },
+  sunset: { n: 48, tex: 'spark', color: '#ff6ec7', op: 0.88, colors: ['#ff6ec7', '#00e5ff', '#ffd670', '#c77dff'] },
+  speed: { n: 42, tex: 'streak', color: '#74c0fc', op: 0.65, colors: ['#74c0fc', '#ffd43b', '#ffffff', '#ff8fab'] },
 };
 const BOXH = 16;
 // plan 里写的 fx → 拆成哪几层粒子（各层的浓度倍数）。第一层吃 fxColor
@@ -280,6 +371,7 @@ const PFX = {
   heart: { n: 4, tex: 'heart', life: 0.85, g: 1.2, sp: [0.8, 1.8], up: 1.5, size: 0.2, color: 'prop' },
   star: { n: 5, tex: 'star', life: 0.6, g: -5, sp: [2, 4], up: 1, size: 0.2, color: '#ffd43b' },
   paper: { n: 4, tex: 'paper', life: 0.7, g: -7, sp: [1.5, 3], up: 2, size: 0.15, color: '#ffffff' },
+  ink: { n: 6, tex: 'ink', life: 0.72, g: -4.5, sp: [1.5, 3.4], up: 1.2, size: 0.24, color: '#2c333a' },
 };
 const GLOW_WEIGHT = { flat: 0.42, round: 0.2 };
 
@@ -362,35 +454,39 @@ export class Stage {
 
   async setLevel(level, base = '') {
     const lv = this.level = level, meta = lv.meta, scene = this.scene;
+    const pack = this.pack = getStylePack(meta.style || 'classic');
     const root = this.root = new THREE.Group();
     scene.add(root);
-    const font = this.font = meta.font ? `${meta.font},${FONT}` : FONT;
+    const font = this.font = meta.font ? `${meta.font},${pack.font}` : pack.font;
+
+    // 按视觉风格配置灯光、环境强度与程序化无缝墙面材质
+    scene.environmentIntensity = pack.envIntensity;
+    this.sun.color.set(pack.sunColor);
+    this.hemi.color.set(pack.hemiSky);
+    this.hemi.groundColor.set(pack.hemiGround);
+    this.wallMat.roughness = pack.wallRoughness;
+    this.wallTex = makeWallTexture(pack.id);
+    if (this.wallTex) {
+      this.wallMat.map = this.wallTex;
+      this.wallMat.needsUpdate = true;
+      const lp = lv.loop;
+      // 1 块平铺纹理约 6.5 世界单位；循环片把纵向平铺步长微调到恰好整除总落差 |lp.dy|，保证首尾帧像素 100% 一致
+      const baseTile = 6.5;
+      this.tileY = lp && Math.abs(lp.dy) > 1 ? Math.abs(lp.dy) / Math.max(1, Math.round(Math.abs(lp.dy) / baseTile)) : baseTile;
+      this.tileX = baseTile;
+      this.wallTex.repeat.set(300 / this.tileX, 300 / this.tileY);
+      this.trash.push(this.wallTex);
+    }
+
     // 每句歌词什么时候出现、什么时候消失（同一时刻只显示一句）
     const ls = this.lines = (lv.lyrics || []).map(l => ({ ...l }));
     ls.forEach((ln, i) => { ln.show = ln.t0 - clamp(i ? (ln.t0 - ls[i - 1].t1) * 0.5 : 0.4, 0.08, 0.4); });
     ls.forEach((ln, i) => { ln.hide = i + 1 < ls.length ? Math.min(ln.t1 + 1.0, ls[i + 1].show) : ln.t1 + 1.2; });
     await Promise.all([document.fonts.load(`160px ${font}`, lv.decals.map(d => d.text).join('') || '字'), document.fonts.load(`700 160px ${font}`, meta.title || '字')]).catch(() => {});
 
-    // 球
-    const ballColor = meta.ball?.color || '#2f7df6';
-    const tex = ballTextures(ballColor);
-    this.ball = new THREE.Group();
-    this.spin = new THREE.Group();
-    const ballMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(R, 48, 32),
-      new THREE.MeshPhysicalMaterial({
-        map: tex.map, emissiveMap: tex.emissive, emissive: 0xffffff, emissiveIntensity: 0.55,
-        roughness: 0.16, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 3,
-      }),
-    );
-    ballMesh.rotation.set(1.1, 0, 0.5);
-    ballMesh.castShadow = true;
-    this.spin.add(ballMesh);
-    this.ball.add(this.spin);
-    this.ballLight = new THREE.PointLight(new THREE.Color(ballColor), 0.5, 2.6, 1.8);
-    this.ballLight.position.set(0, 0, -0.25);
-    this.ball.add(this.ballLight);
-    scene.add(this.ball);
+    // 可替换主角（marble / stickman / pudding-dog / custom）
+    this.hero = await createHero(meta.hero || 'marble', scene, pack, meta, this.tex.dot, base);
+    this.ball = this.hero.root;
 
     // 道具、轨道、小碗
     // 循环片（lv.loop）：结尾落回去的地方照搬一份“开头那一屏”——标题、轨道、挡销、头几个道具和贴纸，
@@ -410,7 +506,7 @@ export class Stage {
     this.ghosts = lp ? lv.hits.filter(h => h.y > GY).map(h => addProp({ ...h, x: h.x + gx, y: h.y + gy, cx: h.cx + gx, cy: h.cy + gy })) : [];
     const addRail = (rail) => {
       const a = rail.pts[0], b = rail.pts[rail.pts.length - 1];
-      this.cull.push({ obj: railMesh(rail, this.trash), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, r: Math.abs(a.x - b.x) / 2 + 1, on: false });
+      this.cull.push({ obj: railMesh(rail, this.trash, pack), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, r: Math.abs(a.x - b.x) / 2 + 1, on: false });
     };
     lv.rails.forEach(addRail);
     if (lp) lv.rails.filter(r => r.pts[0].y > GY).forEach(r => addRail({ ...r, pts: r.pts.map(q => ({ ...q, x: q.x + gx, y: q.y + gy })) }));
@@ -438,7 +534,7 @@ export class Stage {
 
     // 文字
     const addDecal = (d) => {
-      const m = decalMesh(d, font, this.trash);
+      const m = decalMesh(d, font, this.trash, pack);
       this.cull.push({ obj: m, x: d.x, y: d.y, r: d.hw + 1, on: false });
       return { d, m };
     };
@@ -457,8 +553,15 @@ export class Stage {
     const addSticker = (s, i) => {
       if (!texMap[s.file]) return;
       const mm = mats[s.file] || (mats[s.file] = [
-        new THREE.MeshStandardMaterial({ map: texMap[s.file], transparent: true, alphaTest: 0.02, depthWrite: false, roughness: 0.55, metalness: 0 }),
-        new THREE.MeshBasicMaterial({ map: texMap[s.file], color: 0x2a1c10, transparent: true, opacity: 0.16, depthWrite: false }),
+        new THREE.MeshStandardMaterial({
+          map: texMap[s.file], transparent: true, opacity: pack.stickerOpacity ?? 1.0,
+          color: pack.dark ? new THREE.Color('#dadce6') : new THREE.Color('#ffffff'),
+          alphaTest: 0.02, depthWrite: false, roughness: 0.58, metalness: 0,
+          emissive: pack.dark ? new THREE.Color('#d8dcf0') : new THREE.Color('#000000'),
+          emissiveMap: pack.dark ? texMap[s.file] : null,
+          emissiveIntensity: pack.dark ? 0.16 : 0,
+        }),
+        new THREE.MeshBasicMaterial({ map: texMap[s.file], color: pack.dark ? 0x000000 : 0x2a1c10, transparent: true, opacity: pack.dark ? 0.36 : 0.16, depthWrite: false }),
       ]);
       const g = new THREE.Group();
       const w = s.ar >= 1 ? s.r * 2 : s.r * 2 * s.ar, h = s.ar >= 1 ? s.r * 2 / s.ar : s.r * 2;
@@ -512,12 +615,12 @@ export class Stage {
   }
 
   render(t) {
-    const lv = this.level, meta = lv.meta, secs = lv.secs, v = this.view;
+    const lv = this.level, meta = lv.meta, secs = lv.secs, v = this.view, pack = this.pack;
     t = clamp(t, lv.T0, lv.T1);
     const fxs = this.fxState(t);
     const [bx, by] = lv.posAt(t);
-    this.ball.position.set(bx, by, ZB);
-    this.spin.rotation.z = lv.spinAt(t);
+    const st = lv.stateAt(t);
+    this.hero.update(lv, t, bx, by, st);
 
     // 墙色、光线跟着段落走
     const wc = this.tmpColor.copy(this.wallCols[0]);
@@ -536,21 +639,24 @@ export class Stage {
     if (fxs.bolt > 0.003) wc.lerp(WHITE, 0.3 * Math.min(1, fxs.bolt));      // 闪电：整面墙亮一下
     this.wallMat.color.copy(wc);
     this.scene.background.copy(wc);
-    this.sun.intensity = 1.9 * light * (1 + 1.5 * fxs.bolt);
-    this.hemi.intensity = 0.9 * (0.6 + 0.4 * light) * (1 + 0.9 * fxs.bolt);
+    this.sun.intensity = pack.sunIntensity * light * (1 + 1.5 * fxs.bolt);
+    this.hemi.intensity = pack.hemiIntensity * (0.6 + 0.4 * light) * (1 + 0.9 * fxs.bolt);
 
-    // 镜头：跟着平滑后的球走，慢慢左右晃；重拍轻轻推一下
+    // 镜头：跟着平滑后的主角走，慢慢左右晃；重拍轻轻推一下
     const [cx, cy] = lv.camAt(t);
     const co = meta.camera || {};
     const yaw = (co.yaw ?? 0.17) * Math.sin(this.sway[0] * t + 0.4) + v.yaw;
     const pitch = (co.pitch ?? 0.47) + (co.pitchSway ?? 0.08) * Math.sin(this.sway[1] * t + 1.3) + v.pitch;
     const roll = (co.roll ?? 0.05) * Math.sin(this.sway[2] * t + 2.2);
-    let punch = 0;
+    let punch = 0, beatGlow = 0;
     const hi = lv.hitBefore(t);
     if (hi >= 0) {
       const h = lv.hits[hi], age = t - h.t;
       if (h.acc > 0.45) punch = (co.punch ?? 0.014) * h.acc * Math.exp(-age / 0.11);
+      if (age < 0.35 && !st.resting) beatGlow = (pack.dark ? 0.24 : 0.1) * (0.4 + 0.6 * h.acc) * Math.exp(-age / 0.14);
     }
+    this.sun.intensity = pack.sunIntensity * light * (1 + 1.5 * fxs.bolt + beatGlow);
+    this.hemi.intensity = pack.hemiIntensity * (0.6 + 0.4 * light) * (1 + 0.9 * fxs.bolt + beatGlow * 0.5);
     const tx = cx + v.dx, ty = cy - 0.9 + v.dy, tz = 0.5, dist = this.dist / v.zoom * (1 - punch);
     const cam = this.camera;
     cam.position.set(tx + dist * Math.sin(yaw) * Math.cos(pitch), ty + dist * Math.sin(pitch), tz + dist * Math.cos(yaw) * Math.cos(pitch));
@@ -558,6 +664,17 @@ export class Stage {
     cam.lookAt(tx, ty, tz);
 
     this.wall.position.set(tx, ty, 0);
+    if (this.wallTex) {
+      // 纹理随世界坐标真实滚动；循环片在空墙下落段自动消掉横向余数，保证 T0 和 T1 像素 100% 重合
+      const c0 = lv.camAt(lv.T0);
+      let dx = tx - c0[0];
+      if (lp) {
+        const resX = mod(lp.dx, this.tileX);
+        const shiftX = resX > this.tileX / 2 ? resX - this.tileX : resX;
+        dx -= shiftX * smooth(lp.tLeave + 0.05, lp.tLand, t);
+      }
+      this.wallTex.offset.set(mod(dx / this.tileX, 1), mod((ty - (c0[1] - 0.9)) / this.tileY, 1));
+    }
     this.sun.position.set(tx, ty, 0).addScaledVector(LIGHT_DIR, 45);
     this.sun.target.position.set(tx, ty, 0);
     this.sun.target.updateMatrixWorld();
@@ -586,18 +703,19 @@ export class Stage {
       p.live = true;
       if (age < 1.1) active.push({ p, age });
     }
-    // 太阳这类会一直慢慢转的道具：在画面附近的都跟着 t 转（副本按“下一圈的时间”转，和第一帧对得上）
-    for (const p of this.props) if (p.cull.on && !p.live && p.hit.prop === 'sun') p.update(100, t);
-    for (const p of this.ghosts) if (p.cull.on && p.hit.prop === 'sun') p.update(100, t - this.period);
+    // 太阳/迪斯科球/节拍器这类会一直动起来的道具：在画面附近的都跟着 t 动（副本按“下一圈的时间”算，和第一帧对得上）
+    const spinProp = (name) => name === 'sun' || name === 'disco' || name === 'metronome';
+    for (const p of this.props) if (p.cull.on && !p.live && spinProp(p.hit.prop)) p.update(100, t);
+    for (const p of this.ghosts) if (p.cull.on && spinProp(p.hit.prop)) p.update(100, t - this.period);
     active.sort((m, n) => m.age - n.age);
     this.glows.forEach((g, i) => {
       const e = active[i];
-      const k = e ? GLOW_WEIGHT[PROPS[e.p.hit.prop].kind] * (0.6 + 0.6 * e.p.hit.acc) * (e.age < 0.15 ? 1 : Math.exp(-(e.age - 0.15) / 0.3)) : 0;
+      const k = e ? Math.min(1, GLOW_WEIGHT[PROPS[e.p.hit.prop].kind] * pack.glowBoost * (0.6 + 0.6 * e.p.hit.acc) * (e.age < 0.15 ? 1 : Math.exp(-(e.age - 0.15) / 0.3))) : 0;
       g.visible = k > 0.01;
       if (!g.visible) return;
       const h = e.p.hit;
       g.position.set(h.cx + 0.25, h.cy - 0.4, 0.03 + i * 0.001);
-      g.scale.setScalar(3.4 + e.age * 1.5);
+      g.scale.setScalar((3.4 + e.age * 1.5) * (pack.dark ? 1.25 : 1));
       g.material.color.copy(e.p.color);
       g.material.opacity = k;
     });
@@ -696,9 +814,26 @@ export class Stage {
         } else if (type === 'leaf') {
           x = a * bw - (3.2 + 2 * c) * t; y = b * BOXH - 0.7 * t + 0.4 * Math.sin(t * 2 + e * 6);
           w = h = 0.2 + 0.14 * d; rot = t * (2 + 3 * d) + e * 6;
-        } else if (type === 'spark' || type === 'star') {
-          x = a * bw; y = b * BOXH; w = h = 0.12 + 0.2 * d; rot = t * 0.5 + e * 6;
+        } else if (type === 'spark' || type === 'star' || type === 'neon' || type === 'sunset') {
+          x = a * bw; y = b * BOXH; w = h = 0.12 + 0.22 * d; rot = t * 0.6 + e * 6;
           op *= Math.pow(Math.max(0, Math.sin(t * (1.6 + 2 * c) + e * 6)), 2);
+        } else if (type === 'ember') {
+          x = a * bw + 0.55 * Math.sin(t * (1.4 + d) + e * 6); y = b * BOXH + (1.2 + 1.1 * c) * t;
+          w = h = 0.06 + 0.12 * d; rot = t * 2 + e * 6;
+          op *= 0.5 + 0.5 * Math.sin(t * (3 + 2 * c) + e * 6) ** 2;
+        } else if (type === 'speed') {
+          const sp = 7 + 4 * c;
+          x = a * bw - 2.2 * t; y = b * BOXH - sp * t;
+          w = 0.03 + 0.025 * d; h = 0.55 + 0.55 * d; rot = -Math.atan2(2.2, sp);
+          op *= 0.35 + 0.65 * Math.sin(t * (2.2 + c) + e * 6) ** 2;
+        } else if (type === 'gold' || type === 'dust' || type === 'chalk') {
+          x = a * bw + 0.42 * Math.sin(t * (0.6 + d) + e * 6); y = b * BOXH + (type === 'chalk' ? -0.35 : 0.28) * (0.6 + c) * t;
+          w = h = 0.06 + 0.1 * d; rot = t * 0.4 + e * 6;
+          op *= 0.45 + 0.55 * Math.sin(t * (1.3 + c) + e * 6) ** 2;
+        } else if (type === 'ink') {
+          x = a * bw + 0.3 * Math.sin(t * 0.5 + e * 6); y = b * BOXH - (0.35 + 0.3 * c) * t;
+          w = h = 0.22 + 0.26 * d; rot = t * 0.3 + e * 6;
+          op *= 0.4 + 0.6 * Math.sin(t * 0.8 + e * 6) ** 2;
         } else if (type === 'note' || type === 'heart' || type === 'bubble') {
           x = a * bw + 0.35 * Math.sin(t * (0.7 + d) + e * 6); y = b * BOXH + (0.45 + 0.4 * c) * t;
           w = h = 0.2 + 0.12 * d; rot = 0.3 * Math.sin(t + e * 6);
@@ -816,8 +951,8 @@ export class Stage {
       x += cw; aw = Math.max(aw, x);
     }
     const ah = y + cellH;
-    const lc = lv.meta.lyricColor || '#ffd84a';     // 唱到的字的颜色；plan.lyricColor 写 "accent" 就跟着每段的 accent 走
-    const accent = lc === 'accent' ? (lv.secs[lv.secAt((ln.t0 + ln.t1) / 2)].accent || '#ffd84a') : lc;
+    const lc = lv.meta.lyricColor || this.pack.hud.accent || '#ffd84a';     // 唱到的字的颜色；plan.lyricColor 写 "accent" 就跟着每段的 accent 走
+    const accent = lc === 'accent' ? (lv.secs[lv.secAt((ln.t0 + ln.t1) / 2)].accent || this.pack.hud.accent) : lc;
     const paint = (fill) => {
       const c = document.createElement('canvas');
       c.width = aw; c.height = ah;
@@ -825,8 +960,8 @@ export class Stage {
       g.font = font; g.textBaseline = 'middle'; g.lineJoin = 'round';
       us.forEach((u, j) => {
         const cx = cells[j].x + pad, cy = cells[j].y + cellH / 2;
-        g.shadowColor = 'rgba(30,20,10,.35)'; g.shadowBlur = 8; g.shadowOffsetY = 6;
-        g.strokeStyle = '#3a312b'; g.lineWidth = px * 0.2;
+        g.shadowColor = 'rgba(20,14,10,.4)'; g.shadowBlur = 8; g.shadowOffsetY = 6;
+        g.strokeStyle = this.pack.hud.stroke || '#3a312b'; g.lineWidth = px * 0.2;
         g.strokeText(u.c, cx, cy);
         g.shadowColor = 'transparent';
         g.fillStyle = fill;
@@ -838,7 +973,7 @@ export class Stage {
       return t;
     };
     const mk = (map) => new THREE.MeshBasicMaterial({ map, transparent: true, depthTest: false, depthWrite: false, toneMapped: false });
-    const mats = [mk(paint('#ffffff')), mk(paint(accent))];
+    const mats = [mk(paint(this.pack.hud.fill || '#ffffff')), mk(paint(accent))];
     const group = new THREE.Group();
     const rowH = px * 1.34 * k, yc = H * (1 - (lv.meta.lyricY ?? 0.8));
     const chars = [];

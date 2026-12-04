@@ -1,0 +1,26 @@
+{
+  "name": "pudding-dog",
+  "zh": "布丁小狗",
+  "poses": {
+    "idle": {
+      "file": "idle.png",
+      "w": 423,
+      "h": 466
+    },
+    "jump": {
+      "file": "jump.png",
+      "w": 470,
+      "h": 477
+    },
+    "happy": {
+      "file": "happy.png",
+      "w": 404,
+      "h": 484
+    },
+    "slide": {
+      "file": "slide.png",
+      "w": 488,
+      "h": 432
+    }
+  }
+}

@@ -7,5 +7,12 @@
  "note": {"zh": "音符", "kind": "圆"}, "vinyl": {"zh": "黑胶唱片", "kind": "圆"}, "moon": {"zh": "月牙", "kind": "圆"}, "cat": {"zh": "猫猫头", "kind": "圆"},
  "bear": {"zh": "小熊头", "kind": "圆"}, "bunny": {"zh": "兔兔头", "kind": "圆"}, "duck": {"zh": "小黄鸭", "kind": "圆"}, "balloon": {"zh": "气球", "kind": "圆"},
  "lollipop": {"zh": "棒棒糖", "kind": "圆"}, "strawberry": {"zh": "草莓", "kind": "圆"}, "lantern": {"zh": "灯笼", "kind": "圆"}, "planet": {"zh": "土星", "kind": "圆"},
- "snowflake": {"zh": "雪花", "kind": "圆"}, "leaf": {"zh": "叶子", "kind": "圆"}, "fish": {"zh": "小鱼", "kind": "圆"}, "mic": {"zh": "麦克风", "kind": "圆"}
+ "snowflake": {"zh": "雪花", "kind": "圆"}, "leaf": {"zh": "叶子", "kind": "圆"}, "fish": {"zh": "小鱼", "kind": "圆"}, "mic": {"zh": "麦克风", "kind": "圆"},
+ "fan": {"zh": "折扇", "kind": "圆"}, "guqin": {"zh": "古琴", "kind": "板"}, "jade": {"zh": "玉佩", "kind": "圆"}, "sax": {"zh": "萨克斯", "kind": "圆"},
+ "coffee": {"zh": "咖啡杯", "kind": "板"}, "guitar": {"zh": "木吉他", "kind": "板"}, "plane": {"zh": "纸飞机", "kind": "板"}, "chalkboard": {"zh": "小黑板", "kind": "板"},
+ "synth": {"zh": "霓虹合成器", "kind": "板"}, "disco": {"zh": "迪斯科球", "kind": "圆"},
+ "pipa": {"zh": "琵琶", "kind": "板"}, "flute": {"zh": "竹笛", "kind": "板"}, "teacup": {"zh": "青花茶盏", "kind": "板"}, "eguitar": {"zh": "电吉他", "kind": "板"},
+ "amp": {"zh": "摇滚音箱", "kind": "板"}, "bolt": {"zh": "霓虹闪电", "kind": "圆"}, "tv": {"zh": "复古电视", "kind": "板"}, "cocktail": {"zh": "鸡尾酒杯", "kind": "圆"},
+ "boombox": {"zh": "复古音响", "kind": "板"}, "skateboard": {"zh": "滑板", "kind": "板"}, "crown": {"zh": "皇冠", "kind": "圆"}, "violin": {"zh": "小提琴", "kind": "板"},
+ "gramophone": {"zh": "留声机", "kind": "圆"}, "metronome": {"zh": "节拍器", "kind": "圆"}, "lamp": {"zh": "暖光台灯", "kind": "圆"}, "headphone": {"zh": "头戴耳机", "kind": "圆"}
 }

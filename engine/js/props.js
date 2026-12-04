@@ -961,6 +961,720 @@ function mic(h, group, color, theta) {
   };
 }
 
+// ------------------------------------------------------------------ 多风格专属 3D 道具
+
+function fan(h, group, color, theta) {
+  const { body, s, baseRot } = roundBody(h, group, theta, 0.25);
+  const fanG = new THREE.Group();
+  fanG.position.y = -0.18;
+  body.add(fanG);
+  const silk = glowMat(color, { roughness: 0.65, side: THREE.DoubleSide });
+  const ribM = std({ color: 0x6b4423, roughness: 0.6 });
+  const fanGeo = geo('fanArc', () => {
+    const sh = new THREE.Shape();
+    sh.absarc(0, 0, 0.56, Math.PI * 0.14, Math.PI * 0.86, false);
+    sh.absarc(0, 0, 0.2, Math.PI * 0.86, Math.PI * 0.14, true);
+    return new THREE.ExtrudeGeometry(sh, { depth: 0.035, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 2 }).translate(0, 0, -0.017);
+  });
+  mesh(fanGeo, silk, fanG, 0, 0, 0);
+  // 扇骨 + 扇柄
+  for (let i = 0; i < 7; i++) {
+    const a = Math.PI * (0.15 + i * 0.7 / 6);
+    const rib = mesh(box(), ribM, fanG, Math.cos(a) * 0.26, Math.sin(a) * 0.26, 0.022, 0.52, 0.02, 0.016);
+    rib.rotation.z = a;
+  }
+  mesh(sphere(), M.gold, fanG, 0, 0, 0.025, 0.055, 0.055, 0.04);
+  // 红穗流苏
+  const tassel = new THREE.Group();
+  tassel.position.set(0, -0.04, 0.02);
+  fanG.add(tassel);
+  const redM = std({ color: 0xc94a38, roughness: 0.6 });
+  mesh(box(), redM, tassel, 0, -0.13, 0, 0.035, 0.22, 0.035);
+  peg(body, 0, 0, -0.08, false, -ZB / s);
+  const dir = h.r2 < 0.5 ? -1 : 1;
+  return (age) => {
+    silk.emissiveIntensity = 0.55 * hold(age, 0.06, 0.25);
+    const k = kick(age, 0.12);
+    fanG.scale.set(1 + k * 0.7, 1 - k * 0.4, 1);
+    fanG.rotation.z = wob(age, 0.26 * dir, 14, 4.2);
+    tassel.rotation.z = -wob(age, 0.48 * dir, 11, 3.2);
+    body.rotation.z = baseRot;
+  };
+}
+
+function guqin(h, group, color) {
+  const { hw, body } = flatBody(h, group);
+  const wood = glowMat(color, { roughness: 0.48, metalness: 0.08 });
+  const strM = std({ color: 0xe8c77b, metalness: 0.85, roughness: 0.25, emissive: 0xffd466, emissiveIntensity: 0 });
+  // 琴身（微弧长案）+ 岳山 + 七弦 + 十三徽玉点
+  mesh(box(), wood, body, 0, -0.06, 0, hw * 2.08, 0.11, 0.56);
+  mesh(box(), M.dark, body, 0, -0.13, 0, hw * 1.92, 0.04, 0.46);
+  mesh(box(), M.gold, body, -hw * 0.86, 0.01, 0, 0.05, 0.04, 0.52);
+  mesh(box(), M.gold, body, hw * 0.86, 0.01, 0, 0.05, 0.04, 0.52);
+  for (let i = -3; i <= 3; i++) {
+    const s = mesh(box(), strM, body, 0, 0.012, i * 0.065, hw * 1.72, 0.012, 0.012);
+    s.castShadow = false;
+  }
+  for (let i = -3; i <= 3; i++) {
+    const dot = mesh(sphere(), M.white, body, i * hw * 0.24, 0.002, 0.24, 0.022, 0.01, 0.022);
+    dot.castShadow = false;
+  }
+  peg(group, h.off * hw, -R - 0.16, -0.22, false);
+  return (age) => {
+    const I = hold(age, 0.08, 0.3);
+    wood.emissiveIntensity = 0.35 * I;
+    strM.emissiveIntensity = 1.4 * I;
+    body.position.y = -R - kick(age, 0.07);
+  };
+}
+
+function jade(h, group, color, theta) {
+  const { body, s, baseRot } = roundBody(h, group, theta, 0.2);
+  const mat = glowMat(color, { roughness: 0.22, metalness: 0.06, transparent: true, opacity: 0.92 });
+  const ring = new THREE.Group();
+  body.add(ring);
+  const torus = geo('jadeRing', () => new THREE.TorusGeometry(0.32, 0.13, 18, 36));
+  mesh(torus, mat, ring, 0, 0, 0);
+  // 祥云小金圈 + 朱砂绳结
+  const rim = geo('jadeRim', () => new THREE.TorusGeometry(0.32, 0.022, 10, 36));
+  mesh(rim, M.gold, ring, 0, 0, 0.12);
+  const red = std({ color: 0xc94a38, roughness: 0.55 });
+  mesh(sphere(), red, ring, 0, 0.46, 0.02, 0.075, 0.06, 0.06);
+  const tassel = new THREE.Group();
+  tassel.position.set(0, -0.44, 0.02);
+  ring.add(tassel);
+  mesh(box(), red, tassel, 0, -0.14, 0, 0.045, 0.26, 0.045);
+  peg(body, 0, 0, -0.06, false, -ZB / s);
+  const dir = h.r2 < 0.5 ? -1 : 1;
+  return (age) => {
+    mat.emissiveIntensity = 0.75 * hold(age, 0.08, 0.28);
+    ring.rotation.z = wob(age, 0.22 * dir, 15, 4.2);
+    tassel.rotation.z = -wob(age, 0.5 * dir, 10, 3.0);
+    body.rotation.z = baseRot;
+  };
+}
+
+function sax(h, group, color, theta) {
+  const { body, s, baseRot } = roundBody(h, group, theta, 0.2);
+  const saxG = new THREE.Group();
+  body.add(saxG);
+  const brass = glowMat(color, { roughness: 0.22, metalness: 0.88 });
+  const cyl = geo('cyl20', () => new THREE.CylinderGeometry(1, 1, 1, 20));
+  const bell = geo('saxBell', () => new THREE.CylinderGeometry(0.24, 0.09, 0.34, 24));
+  // 管身 + 弯底 + 喇叭口 + 珍珠按键
+  mesh(cyl, brass, saxG, -0.14, 0.05, 0, 0.085, 0.62, 0.085);
+  mesh(geo('saxBow', () => new THREE.TorusGeometry(0.16, 0.085, 14, 24, Math.PI).rotateZ(Math.PI)), brass, saxG, 0.02, -0.24, 0);
+  const b = mesh(bell, brass, saxG, 0.19, -0.06, 0);
+  b.rotation.z = -0.18;
+  // 暗色喇叭内口
+  const hole = mesh(cyl, M.dark, saxG, 0.22, 0.1, 0, 0.2, 0.03, 0.2);
+  hole.rotation.z = -0.18;
+  // 弯脖与吹嘴
+  const neck = mesh(cyl, brass, saxG, -0.04, 0.38, 0, 0.042, 0.22, 0.042);
+  neck.rotation.z = -1.1;
+  for (let i = 0; i < 4; i++) {
+    mesh(sphere(), M.cream, saxG, -0.14, 0.2 - i * 0.12, 0.095, 0.035, 0.035, 0.025);
+  }
+  peg(body, 0, 0, -0.08, false, -ZB / s);
+  const dir = h.r2 < 0.5 ? -1 : 1;
+  return (age) => {
+    brass.emissiveIntensity = 0.85 * hold(age, 0.06, 0.26);
+    const k = kick(age, 0.15);
+    saxG.scale.set(1 + k * 0.6, 1 - k * 0.35, 1 + k * 0.5);
+    saxG.rotation.z = wob(age, 0.24 * dir, 16, 4.5);
+    body.rotation.z = baseRot;
+  };
+}
+
+function coffee(h, group, color) {
+  const { hw, body } = flatBody(h, group);
+  const cupM = glowMat(color, { roughness: 0.32, metalness: 0.05 });
+  const brewM = std({ color: 0x4b2c1a, roughness: 0.28, emissive: 0x7c4824, emissiveIntensity: 0 });
+  const foamM = std({ color: 0xfbf2e3, roughness: 0.75 });
+  const cyl = geo('cyl24', () => new THREE.CylinderGeometry(1, 0.86, 1, 28));
+  const disc = geo('disc24', () => new THREE.CylinderGeometry(1, 1, 1, 28));
+  // 咖啡杯体 + 托盘 + 手柄 + 拿铁拉花
+  const rCup = hw * 0.72;
+  mesh(cyl, cupM, body, 0, -0.22, 0, rCup, 0.42, rCup);
+  mesh(disc, brewM, body, 0, -0.015, 0, rCup * 0.9, 0.025, rCup * 0.9);
+  mesh(sphere(), foamM, body, 0, 0.002, 0, rCup * 0.38, 0.015, rCup * 0.32);
+  mesh(disc, M.cream, body, 0, -0.44, 0, hw * 0.98, 0.045, hw * 0.98);
+  const handle = mesh(geo('cupHandle', () => new THREE.TorusGeometry(0.14, 0.036, 10, 20, Math.PI * 1.4).rotateZ(-Math.PI * 0.7)), cupM, body, rCup * 0.95, -0.22, 0);
+  handle.rotation.y = 0;
+  peg(group, h.off * hw, -R - 0.3, -rCup, false);
+  return (age) => {
+    const I = hold(age, 0.06, 0.25);
+    cupM.emissiveIntensity = 0.45 * I;
+    brewM.emissiveIntensity = 0.4 * I;
+    body.position.y = -R - kick(age, 0.075);
+    body.rotation.z = wob(age, 0.09, 18, 5.5);
+  };
+}
+
+function guitar(h, group, color) {
+  const { hw, body } = flatBody(h, group);
+  const wood = glowMat(color, { roughness: 0.46 });
+  const strM = std({ color: 0xf2d184, metalness: 0.85, roughness: 0.25, emissive: 0xffd466, emissiveIntensity: 0 });
+  const cyl = geo('cyl24b', () => new THREE.CylinderGeometry(1, 1, 1, 24));
+  // 音箱双圆身 + 音孔 + 琴颈指板 + 弦
+  mesh(cyl, wood, body, -hw * 0.34, -0.09, 0, hw * 0.56, 0.16, 0.46);
+  mesh(cyl, wood, body, hw * 0.14, -0.09, 0, hw * 0.42, 0.16, 0.36);
+  mesh(cyl, M.dark, body, -hw * 0.1, -0.006, 0, 0.14, 0.015, 0.14);
+  mesh(box(), M.brown, body, hw * 0.56, -0.05, 0, hw * 0.95, 0.06, 0.16);
+  for (let i = -1.5; i <= 1.5; i++) {
+    const s = mesh(box(), strM, body, hw * 0.16, 0.006, i * 0.036, hw * 1.48, 0.01, 0.01);
+    s.castShadow = false;
+  }
+  peg(group, h.off * hw, -R - 0.16, -0.25, false);
+  return (age) => {
+    const I = hold(age, 0.06, 0.24);
+    wood.emissiveIntensity = 0.45 * I;
+    strM.emissiveIntensity = 1.5 * I;
+    body.position.y = -R - kick(age, 0.08);
+    body.rotation.z = wob(age, 0.06, 20, 6);
+  };
+}
+
+function plane(h, group, color) {
+  const { hw, body } = flatBody(h, group);
+  const paper = glowMat(0xfcfbf7, { roughness: 0.65, side: THREE.DoubleSide });
+  const stripe = glowMat(color, { roughness: 0.45, side: THREE.DoubleSide });
+  const gPaper = new THREE.Group();
+  body.add(gPaper);
+  const dir = h.r2 < 0.5 ? -1 : 1;
+  // 真正的三角翼折纸飞机：左翼、右翼、中央折脊 + 彩色翼尖装饰条
+  const wingGeo = geo('paperWing', () => {
+    const sh = new THREE.Shape();
+    sh.moveTo(0.54, 0);
+    sh.lineTo(-0.48, 0.44);
+    sh.lineTo(-0.34, 0.04);
+    sh.closePath();
+    return new THREE.ExtrudeGeometry(sh, { depth: 0.024, bevelEnabled: false }).rotateX(-Math.PI / 2);
+  });
+  const wL = mesh(wingGeo, paper, gPaper, 0, -0.01, 0, hw * 1.9, 1, 1);
+  wL.rotation.x = 0.16;
+  const wR = mesh(wingGeo, paper, gPaper, 0, -0.01, 0, hw * 1.9, 1, -1);
+  wR.rotation.x = -0.16;
+  const keelGeo = geo('paperKeel', () => {
+    const sh = new THREE.Shape();
+    sh.moveTo(0.52, 0);
+    sh.lineTo(-0.42, -0.18);
+    sh.lineTo(-0.34, 0);
+    sh.closePath();
+    return new THREE.ExtrudeGeometry(sh, { depth: 0.022, bevelEnabled: false }).translate(0, 0, -0.011);
+  });
+  mesh(keelGeo, stripe, gPaper, 0, -0.01, 0, hw * 1.9, 1, 1);
+  if (dir < 0) gPaper.rotation.y = Math.PI;
+  peg(group, h.off * hw, -R - 0.14, -0.18, false);
+  return (age) => {
+    const I = hold(age, 0.05, 0.22);
+    stripe.emissiveIntensity = 0.85 * I;
+    paper.emissiveIntensity = 0.25 * I;
+    body.position.y = -R - kick(age, 0.09);
+    gPaper.rotation.z = wob(age, 0.18 * dir, 18, 5);
+  };
+}
+
+function chalkboard(h, group, color) {
+  const { hw, body } = flatBody(h, group);
+  const slate = glowMat(0x264638, { roughness: 0.85 });
+  const wood = std({ color: 0xc28b52, roughness: 0.65 });
+  const chalk = glowMat(color, { roughness: 0.75 });
+  mesh(box(), slate, body, 0, -0.06, 0, hw * 1.96, 0.1, 0.84);
+  frame(body, wood, hw * 0.98, 0.42, -0.02, 0.06);
+  // 粉笔与板擦小点缀
+  mesh(box(), chalk, body, hw * 0.42, 0.015, 0.18, 0.28, 0.036, 0.05);
+  mesh(box(), M.white, body, -hw * 0.35, 0.012, -0.12, 0.22, 0.03, 0.035);
+  peg(group, h.off * hw, -R - 0.14, -0.25, false);
+  return (age) => {
+    const I = hold(age, 0.06, 0.24);
+    slate.emissiveIntensity = 0.35 * I;
+    chalk.emissiveIntensity = 1.1 * I;
+    body.position.y = -R - kick(age, 0.08);
+  };
+}
+
+function synth(h, group, color) {
+  const { hw, body } = flatBody(h, group);
+  const chassis = std({ color: 0x1a1a28, roughness: 0.32, metalness: 0.45 });
+  const neon = glowMat(color, { roughness: 0.2, metalness: 0.2 });
+  const pad2 = glowMat(0xff2e93, { roughness: 0.25 });
+  mesh(box(), chassis, body, 0, -0.08, 0, hw * 2.04, 0.15, 0.86);
+  // 霓虹边框灯条
+  frame(body, neon, hw * 0.98, 0.4, 0.002, 0.035);
+  // 4 个发光打击垫 + 迷你琴键
+  for (let i = 0; i < 4; i++) {
+    const px = -hw * 0.62 + i * hw * 0.41;
+    const p = mesh(box(), i % 2 ? pad2 : neon, body, px, 0.006, -0.18, hw * 0.3, 0.026, 0.24);
+    p.castShadow = false;
+  }
+  for (let i = 0; i < 6; i++) {
+    const kx = -hw * 0.68 + i * hw * 0.27;
+    const k = mesh(box(), M.white, body, kx, 0.004, 0.18, hw * 0.21, 0.02, 0.28);
+    k.castShadow = false;
+  }
+  peg(group, h.off * hw, -R - 0.18, -0.25, false);
+  return (age) => {
+    const I = hold(age, 0.12, 0.26);
+    neon.emissiveIntensity = 0.45 + 1.45 * I;
+    pad2.emissiveIntensity = 0.35 + 1.35 * I;
+    body.position.y = -R - kick(age, 0.09);
+  };
+}
+
+function disco(h, group, color, theta) {
+  const { body, s, baseRot } = roundBody(h, group, theta, 0.15);
+  const ballG = new THREE.Group();
+  body.add(ballG);
+  const mirror = glowMat(color, { roughness: 0.08, metalness: 0.92, flatShading: true });
+  const ico = geo('discoIco', () => new THREE.IcosahedronGeometry(0.45, 2));
+  mesh(ico, mirror, ballG);
+  const ring = geo('discoRing', () => new THREE.TorusGeometry(0.47, 0.022, 8, 32));
+  const rimM = glowMat(0xffffff, { roughness: 0.15, metalness: 0.85 });
+  const r1 = mesh(ring, rimM, ballG);
+  r1.rotation.x = Math.PI / 2;
+  peg(body, 0, 0, -0.08, false, -ZB / s);
+  return (age, t = 0) => {
+    const I = hold(age, 0.08, 0.28);
+    mirror.emissiveIntensity = 0.28 + 1.15 * I;
+    rimM.emissiveIntensity = 0.2 + 1.2 * I;
+    const k = kick(age, 0.12);
+    ballG.scale.setScalar(1 + k);
+    ballG.rotation.y = t * 0.6 + (age < 2 ? 1.8 * (1 - Math.exp(-age * 5)) : 0);
+    body.rotation.z = baseRot;
+  };
+}
+
+// ------------------------------------------------------------------ v2.0 扩充 16 个风格专属 3D 道具
+
+function pipa(h, group, color) {
+  const { hw, body } = flatBody(h, group);
+  const wood = glowMat(color, { roughness: 0.42 });
+  const faceM = std({ color: 0xf4e3c1, roughness: 0.62 });
+  const strM = std({ color: 0xf0cf7b, metalness: 0.85, roughness: 0.25, emissive: 0xffd466, emissiveIntensity: 0 });
+  const cyl = geo('cyl24c', () => new THREE.CylinderGeometry(1, 1, 1, 24));
+  // 梨形琵琶共鸣箱（大圆 + 渐收小圆）+ 琴面 + 弯曲琴头 + 四弦 + 弦轴
+  mesh(cyl, wood, body, -hw * 0.34, -0.09, 0, hw * 0.56, 0.14, 0.44);
+  mesh(cyl, faceM, body, -hw * 0.34, -0.015, 0, hw * 0.49, 0.02, 0.38);
+  mesh(box(), M.brown, body, hw * 0.36, -0.06, 0, hw * 1.02, 0.08, 0.17);
+  mesh(box(), M.dark, body, -hw * 0.68, 0.006, 0, 0.09, 0.03, 0.24);
+  for (let i = -1.5; i <= 1.5; i++) {
+    const s = mesh(box(), strM, body, 0.06, 0.012, i * 0.034, hw * 1.5, 0.01, 0.01);
+    s.castShadow = false;
+  }
+  for (const dz of [-0.14, 0.14]) {
+    mesh(sphere(), M.cream, body, hw * 0.78, -0.04, dz, 0.045, 0.045, 0.045);
+    mesh(sphere(), M.cream, body, hw * 0.66, -0.04, dz, 0.045, 0.045, 0.045);
+  }
+  peg(group, h.off * hw, -R - 0.16, -0.22, false);
+  return (age) => {
+    const I = hold(age, 0.06, 0.26);
+    wood.emissiveIntensity = 0.42 * I;
+    strM.emissiveIntensity = 1.5 * I;
+    body.position.y = -R - kick(age, 0.08);
+    body.rotation.z = wob(age, 0.06, 20, 6);
+  };
+}
+
+function flute(h, group, color) {
+  const { hw, body } = flatBody(h, group);
+  const bamboo = glowMat(color, { roughness: 0.45, metalness: 0.06 });
+  const cylX = geo('cylX20', () => new THREE.CylinderGeometry(1, 1, 1, 20).rotateZ(Math.PI / 2));
+  const ringX = geo('ringX20', () => new THREE.TorusGeometry(0.115, 0.02, 8, 20).rotateY(Math.PI / 2));
+  mesh(cylX, bamboo, body, 0, -0.1, 0, hw * 2.15, 0.1, 0.1);
+  for (const fx of [-0.72, -0.22, 0.32, 0.8]) {
+    mesh(ringX, M.gold, body, fx * hw, -0.1, 0);
+  }
+  for (let i = 0; i < 6; i++) {
+    const hole = mesh(sphere(), M.dark, body, (-0.42 + i * 0.16) * hw, -0.005, 0, 0.032, 0.012, 0.032);
+    hole.castShadow = false;
+  }
+  // 末端朱砂红中国结流苏
+  const tassel = new THREE.Group();
+  tassel.position.set(hw * 0.92, -0.16, 0.04);
+  body.add(tassel);
+  const red = std({ color: 0xc94a38, roughness: 0.55 });
+  mesh(sphere(), red, tassel, 0, -0.02, 0, 0.055, 0.055, 0.055);
+  mesh(box(), red, tassel, 0, -0.16, 0, 0.045, 0.24, 0.045);
+  peg(group, h.off * hw, -R - 0.12, -0.1, false);
+  return (age) => {
+    bamboo.emissiveIntensity = 0.6 * hold(age, 0.06, 0.25);
+    body.position.y = -R - kick(age, 0.08);
+    tassel.rotation.z = wob(age, 0.52, 12, 3.2);
+  };
+}
+
+function teacup(h, group, color) {
+  const { hw, body } = flatBody(h, group);
+  const porc = glowMat(0xf7f9fc, { roughness: 0.22, metalness: 0.04 });
+  const blue = glowMat(color, { roughness: 0.28 });
+  const teaM = std({ color: 0x8db86c, roughness: 0.2, emissive: 0xaad67e, emissiveIntensity: 0 });
+  const bowlGeo = geo('teaBowl', () => {
+    const pts = [[0, 0], [0.22, 0], [0.24, 0.05], [0.36, 0.16], [0.44, 0.34], [0.46, 0.42], [0.42, 0.42], [0.38, 0.32], [0.28, 0.14], [0, 0.1]].map(([x, y]) => new THREE.Vector2(x, y));
+    return new THREE.LatheGeometry(pts, 32);
+  });
+  const sc = hw * 1.9;
+  mesh(bowlGeo, porc, body, 0, -0.42, 0, sc, 1, sc);
+  // 青花瓷钴蓝缠枝环纹
+  const rim = geo('teaRim', () => new THREE.TorusGeometry(0.42, 0.028, 10, 32).rotateX(Math.PI / 2));
+  mesh(rim, blue, body, 0, -0.16, 0, sc, 1, sc);
+  mesh(rim, blue, body, 0, -0.04, 0, sc * 1.04, 0.7, sc * 1.04);
+  const disc = geo('teaDisc', () => new THREE.CylinderGeometry(0.41, 0.41, 0.02, 28));
+  mesh(disc, teaM, body, 0, -0.05, 0, sc, 1, sc);
+  // 深木圆托
+  mesh(disc, M.brown, body, 0, -0.44, 0, hw * 2.35, 2.2, hw * 2.35);
+  peg(group, h.off * hw, -R - 0.3, -hw * 0.8, false);
+  return (age) => {
+    const I = hold(age, 0.06, 0.26);
+    blue.emissiveIntensity = 0.65 * I;
+    teaM.emissiveIntensity = 0.45 * I;
+    body.position.y = -R - kick(age, 0.075);
+    body.rotation.z = wob(age, 0.08, 18, 5.5);
+  };
+}
+
+function eguitar(h, group, color) {
+  const { hw, body } = flatBody(h, group);
+  const bodyM = glowMat(color, { roughness: 0.24, metalness: 0.3 });
+  const pickM = std({ color: 0xf4f4f6, roughness: 0.35 });
+  const neon = glowMat(0xffffff, { roughness: 0.2 });
+  // 摇滚锐利双角琴身（ExtrudeGeometry）+ 白色护板 + 金属拾音器 + 长琴颈
+  const egGeo = geo('egBody', () => {
+    const sh = new THREE.Shape();
+    sh.moveTo(-0.56, 0.28); sh.lineTo(-0.12, 0.38); sh.lineTo(0.14, 0.16);
+    sh.lineTo(0.14, -0.16); sh.lineTo(-0.18, -0.4); sh.lineTo(-0.58, -0.24);
+    sh.lineTo(-0.44, 0); sh.closePath();
+    return new THREE.ExtrudeGeometry(sh, { depth: 0.12, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 2 }).rotateX(-Math.PI / 2);
+  });
+  mesh(egGeo, bodyM, body, -hw * 0.2, -0.14, 0, hw * 1.45, 1, 1.05);
+  mesh(box(), pickM, body, -hw * 0.22, 0.005, 0.04, hw * 0.52, 0.015, 0.32);
+  mesh(box(), M.metal, body, -hw * 0.32, 0.014, 0, 0.09, 0.025, 0.24);
+  mesh(box(), M.metal, body, -hw * 0.14, 0.014, 0, 0.09, 0.025, 0.24);
+  mesh(box(), M.dark, body, hw * 0.52, -0.05, 0, hw * 1.02, 0.06, 0.15);
+  mesh(box(), bodyM, body, hw * 0.96, -0.04, 0.03, 0.22, 0.06, 0.22);
+  const str = mesh(box(), neon, body, hw * 0.26, 0.016, 0, hw * 1.38, 0.012, 0.09);
+  str.castShadow = false;
+  peg(group, h.off * hw, -R - 0.16, -0.25, false);
+  return (age) => {
+    const I = hold(age, 0.08, 0.25);
+    bodyM.emissiveIntensity = 0.85 * I;
+    neon.emissiveIntensity = 1.4 * I;
+    body.position.y = -R - kick(age, 0.09);
+    body.rotation.z = wob(age, 0.09, 22, 6);
+  };
+}
+
+function amp(h, group, color) {
+  const { hw, body } = flatBody(h, group);
+  const cab = std({ color: 0x1c1d22, roughness: 0.65 });
+  const trim = glowMat(color, { roughness: 0.28, metalness: 0.5 });
+  const coneM = std({ color: 0x2f323b, roughness: 0.5, emissive: color, emissiveIntensity: 0 });
+  const cyl = geo('ampCone', () => new THREE.CylinderGeometry(1, 0.72, 1, 24).rotateX(Math.PI / 2));
+  // 摇滚音箱外壳 + 顶控金条 + 双低音振膜喇叭
+  mesh(box(), cab, body, 0, -0.24, 0, hw * 1.95, 0.44, 0.66);
+  mesh(box(), trim, body, 0, -0.05, 0.34, hw * 1.82, 0.08, 0.03);
+  const sp1 = mesh(cyl, coneM, body, -hw * 0.44, -0.27, 0.33, 0.18, 0.18, 0.05);
+  const sp2 = mesh(cyl, coneM, body, hw * 0.44, -0.27, 0.33, 0.18, 0.18, 0.05);
+  const rim = geo('ampRim', () => new THREE.TorusGeometry(0.185, 0.022, 8, 24));
+  mesh(rim, trim, body, -hw * 0.44, -0.27, 0.34);
+  mesh(rim, trim, body, hw * 0.44, -0.27, 0.34);
+  peg(group, h.off * hw, -R - 0.25, -0.32, false);
+  return (age) => {
+    const I = hold(age, 0.08, 0.24);
+    trim.emissiveIntensity = 0.9 * I;
+    coneM.emissiveIntensity = 0.6 * I;
+    const pulse = 1 + kick(age, 0.22);
+    sp1.scale.set(0.18 * pulse, 0.18 * pulse, 0.05 * pulse);
+    sp2.scale.set(0.18 * pulse, 0.18 * pulse, 0.05 * pulse);
+    body.position.y = -R - kick(age, 0.07);
+  };
+}
+
+function bolt(h, group, color, theta) {
+  const { body, s, baseRot } = roundBody(h, group, theta, 0.2);
+  const mat = glowMat(color, { roughness: 0.18, metalness: 0.2 });
+  const boltGeo = geo('boltGeo', () => {
+    const sh = new THREE.Shape();
+    sh.moveTo(0.08, 0.48); sh.lineTo(-0.28, 0.02); sh.lineTo(0.0, 0.02);
+    sh.lineTo(-0.14, -0.48); sh.lineTo(0.28, 0.04); sh.lineTo(0.0, 0.04); sh.closePath();
+    return new THREE.ExtrudeGeometry(sh, { depth: 0.14, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.02, bevelSegments: 2 }).translate(0, 0, -0.07);
+  });
+  const m = mesh(boltGeo, mat, body);
+  peg(body, 0, 0, -0.08, false, -ZB / s);
+  const dir = h.r2 < 0.5 ? -1 : 1;
+  return (age) => {
+    const I = hold(age, 0.1, 0.28);
+    mat.emissiveIntensity = 0.35 + 1.65 * I;
+    m.scale.setScalar(1 + kick(age, 0.22));
+    m.rotation.z = wob(age, 0.22 * dir, 18, 5);
+    body.rotation.z = baseRot;
+  };
+}
+
+function tv(h, group, color) {
+  const { hw, body } = flatBody(h, group);
+  const shell = glowMat(color, { roughness: 0.38, metalness: 0.12 });
+  const screen = std({ color: 0x1d2638, roughness: 0.12, metalness: 0.2, emissive: 0x56f0ff, emissiveIntensity: 0.15 });
+  const bar1 = glowMat(0xff4da6, { roughness: 0.2 });
+  const bar2 = glowMat(0x00f5d4, { roughness: 0.2 });
+  // 复古 CRT 电视外壳 + 发光屏幕 + 彩条 + 双旋钮 + V字小天线
+  mesh(box(), shell, body, 0, -0.24, 0, hw * 1.9, 0.44, 0.62);
+  mesh(box(), screen, body, -hw * 0.16, -0.24, 0.31, hw * 1.24, 0.32, 0.03);
+  mesh(box(), bar1, body, -hw * 0.38, -0.24, 0.33, hw * 0.28, 0.26, 0.01);
+  mesh(box(), bar2, body, -hw * 0.08, -0.24, 0.33, hw * 0.28, 0.26, 0.01);
+  mesh(sphere(), M.cream, body, hw * 0.68, -0.16, 0.32, 0.055, 0.055, 0.04);
+  mesh(sphere(), M.cream, body, hw * 0.68, -0.31, 0.32, 0.055, 0.055, 0.04);
+  // 天线组
+  const ant = new THREE.Group();
+  ant.position.set(0, -0.01, 0);
+  body.add(ant);
+  const rod = geo('antRod', () => new THREE.CylinderGeometry(0.016, 0.016, 0.36, 8));
+  const aL = mesh(rod, M.metal, ant, -0.12, 0.14, 0); aL.rotation.z = 0.55;
+  const aR = mesh(rod, M.metal, ant, 0.12, 0.14, 0); aR.rotation.z = -0.55;
+  peg(group, h.off * hw, -R - 0.24, -0.3, false);
+  return (age) => {
+    const I = hold(age, 0.1, 0.28);
+    screen.emissiveIntensity = 0.18 + 1.15 * I;
+    bar1.emissiveIntensity = 0.3 + 1.2 * I;
+    bar2.emissiveIntensity = 0.3 + 1.2 * I;
+    shell.emissiveIntensity = 0.35 * I;
+    ant.rotation.z = wob(age, 0.28, 16, 4.5);
+    body.position.y = -R - kick(age, 0.08);
+  };
+}
+
+function cocktail(h, group, color, theta) {
+  const { body, s, baseRot } = roundBody(h, group, theta, 0.22);
+  const gCup = new THREE.Group();
+  body.add(gCup);
+  const glassM = std({ color: 0xeef8ff, roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.65 });
+  const liqM = glowMat(color, { roughness: 0.2 });
+  const cone = geo('martiniCone', () => new THREE.CylinderGeometry(0.38, 0.03, 0.36, 28));
+  const liq = geo('martiniLiq', () => new THREE.CylinderGeometry(0.32, 0.03, 0.24, 24));
+  const stem = geo('martiniStem', () => new THREE.CylinderGeometry(0.032, 0.032, 0.36, 12));
+  const base = geo('martiniBase', () => new THREE.CylinderGeometry(0.22, 0.24, 0.035, 24));
+  mesh(cone, glassM, gCup, 0, 0.2, 0);
+  mesh(liq, liqM, gCup, 0, 0.18, 0);
+  mesh(stem, glassM, gCup, 0, -0.14, 0);
+  mesh(base, glassM, gCup, 0, -0.33, 0);
+  // 柠檬片 + 小红樱桃
+  const lemon = mesh(geo('lemDisc', () => new THREE.CylinderGeometry(0.11, 0.11, 0.025, 18).rotateX(Math.PI / 2)), std({ color: 0xffd43b, roughness: 0.4 }), gCup, 0.32, 0.36, 0.02);
+  lemon.rotation.z = -0.3;
+  mesh(sphere(), std({ color: 0xff4d6d, roughness: 0.3 }), gCup, -0.08, 0.33, 0.08, 0.065, 0.065, 0.065);
+  peg(body, 0, 0, -0.08, false, -ZB / s);
+  const dir = h.r2 < 0.5 ? -1 : 1;
+  return (age) => {
+    liqM.emissiveIntensity = 0.95 * hold(age, 0.08, 0.28);
+    gCup.rotation.z = wob(age, 0.26 * dir, 15, 4.2);
+    body.rotation.z = baseRot;
+  };
+}
+
+function boombox(h, group, color) {
+  const { hw, body } = flatBody(h, group);
+  const shell = glowMat(color, { roughness: 0.35, metalness: 0.25 });
+  const deck = std({ color: 0x1e2028, roughness: 0.4 });
+  const ringM = glowMat(0xffd43b, { roughness: 0.22, metalness: 0.7 });
+  const cyl = geo('bbSpk', () => new THREE.CylinderGeometry(1, 0.82, 1, 24).rotateX(Math.PI / 2));
+  // 经典街头双喇叭大音响 + 提手 + 中央磁带仓
+  mesh(box(), shell, body, 0, -0.22, 0, hw * 2.04, 0.38, 0.52);
+  mesh(box(), M.metal, body, 0, 0.04, 0, hw * 1.45, 0.045, 0.07);
+  mesh(box(), M.metal, body, -hw * 0.7, -0.02, 0, 0.055, 0.1, 0.07);
+  mesh(box(), M.metal, body, hw * 0.7, -0.02, 0, 0.055, 0.1, 0.07);
+  mesh(box(), deck, body, 0, -0.22, 0.26, hw * 0.56, 0.2, 0.03);
+  const sL = mesh(cyl, deck, body, -hw * 0.62, -0.22, 0.26, 0.165, 0.165, 0.04);
+  const sR = mesh(cyl, deck, body, hw * 0.62, -0.22, 0.26, 0.165, 0.165, 0.04);
+  const rGeo = geo('bbRing', () => new THREE.TorusGeometry(0.17, 0.024, 8, 24));
+  mesh(rGeo, ringM, body, -hw * 0.62, -0.22, 0.27);
+  mesh(rGeo, ringM, body, hw * 0.62, -0.22, 0.27);
+  peg(group, h.off * hw, -R - 0.22, -0.26, false);
+  return (age) => {
+    const I = hold(age, 0.08, 0.25);
+    shell.emissiveIntensity = 0.55 * I;
+    ringM.emissiveIntensity = 1.2 * I;
+    const p = 1 + kick(age, 0.24);
+    sL.scale.set(0.165 * p, 0.165 * p, 0.04 * p);
+    sR.scale.set(0.165 * p, 0.165 * p, 0.04 * p);
+    body.position.y = -R - kick(age, 0.08);
+  };
+}
+
+function skateboard(h, group, color) {
+  const { hw, body } = flatBody(h, group);
+  const deckM = glowMat(color, { roughness: 0.42 });
+  const gripM = std({ color: 0x22242a, roughness: 0.9 });
+  const wheelM = glowMat(0xffd43b, { roughness: 0.35 });
+  const wCyl = geo('skWheel', () => new THREE.CylinderGeometry(0.07, 0.07, 0.09, 16).rotateX(Math.PI / 2));
+  // 双翘板面 + 砂纸 + 撞色装饰条 + 4 轮
+  mesh(box(), deckM, body, 0, -0.055, 0, hw * 1.72, 0.055, 0.46);
+  mesh(box(), gripM, body, 0, -0.02, 0, hw * 1.64, 0.016, 0.42);
+  const tailL = mesh(box(), deckM, body, -hw * 0.94, -0.015, 0, hw * 0.34, 0.05, 0.44);
+  tailL.rotation.z = -0.34;
+  const tailR = mesh(box(), deckM, body, hw * 0.94, -0.015, 0, hw * 0.34, 0.05, 0.44);
+  tailR.rotation.z = 0.34;
+  for (const sx of [-0.52, 0.52]) {
+    mesh(box(), M.metal, body, sx * hw, -0.12, 0, 0.08, 0.08, 0.36);
+    for (const sz of [-0.21, 0.21]) mesh(wCyl, wheelM, body, sx * hw, -0.15, sz);
+  }
+  peg(group, h.off * hw, -R - 0.15, -0.2, false);
+  const dir = h.r2 < 0.5 ? -1 : 1;
+  return (age) => {
+    const I = hold(age, 0.06, 0.24);
+    deckM.emissiveIntensity = 0.75 * I;
+    wheelM.emissiveIntensity = 0.9 * I;
+    body.position.y = -R - kick(age, 0.09);
+    body.rotation.z = wob(age, 0.16 * dir, 18, 5.2);
+  };
+}
+
+function crown(h, group, color, theta) {
+  const { body, s, baseRot } = roundBody(h, group, theta, 0.2);
+  const crG = new THREE.Group();
+  body.add(crG);
+  const goldM = glowMat(color, { roughness: 0.2, metalness: 0.88 });
+  const gemM = glowMat(0xe03131, { roughness: 0.15, metalness: 0.2 });
+  // 皇冠环 + 5 枚皇冠尖峰 + 顶珠 + 红宝石
+  const baseGeo = geo('crBase', () => new THREE.CylinderGeometry(0.36, 0.3, 0.2, 24));
+  mesh(baseGeo, goldM, crG, 0, -0.12, 0);
+  const spikeGeo = geo('crSpike', () => new THREE.ConeGeometry(0.11, 0.34, 12));
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2;
+    const x = Math.cos(a) * 0.29, z = Math.sin(a) * 0.29;
+    mesh(spikeGeo, goldM, crG, x, 0.12, z);
+    mesh(sphere(), goldM, crG, x, 0.3, z, 0.055, 0.055, 0.055);
+  }
+  mesh(sphere(), gemM, crG, 0, -0.12, 0.34, 0.065, 0.065, 0.045);
+  peg(body, 0, 0, -0.08, false, -ZB / s);
+  const dir = h.r2 < 0.5 ? -1 : 1;
+  return (age) => {
+    const I = hold(age, 0.08, 0.3);
+    goldM.emissiveIntensity = 0.85 * I;
+    gemM.emissiveIntensity = 1.4 * I;
+    crG.scale.setScalar(1 + kick(age, 0.15));
+    crG.rotation.z = wob(age, 0.22 * dir, 15, 4.5);
+    body.rotation.z = baseRot;
+  };
+}
+
+function violin(h, group, color) {
+  const { hw, body } = flatBody(h, group);
+  const wood = glowMat(color, { roughness: 0.32, metalness: 0.08 });
+  const strM = std({ color: 0xf5dc96, metalness: 0.85, roughness: 0.25, emissive: 0xffd466, emissiveIntensity: 0 });
+  const cyl = geo('cyl24v', () => new THREE.CylinderGeometry(1, 1, 1, 24));
+  // 经典束腰小提琴轮廓 + 黑檀指板 + 腮托 + 金弦
+  mesh(cyl, wood, body, -hw * 0.38, -0.08, 0, hw * 0.46, 0.13, 0.39);
+  mesh(cyl, wood, body, hw * 0.04, -0.08, 0, hw * 0.35, 0.13, 0.31);
+  mesh(box(), M.black, body, hw * 0.44, -0.04, 0, hw * 0.96, 0.05, 0.13);
+  mesh(box(), M.black, body, -hw * 0.62, 0.005, 0.14, 0.18, 0.025, 0.12);
+  mesh(box(), M.cream, body, -hw * 0.18, 0.006, 0, 0.03, 0.03, 0.18);
+  for (let i = -1.5; i <= 1.5; i++) {
+    const s = mesh(box(), strM, body, hw * 0.1, 0.012, i * 0.028, hw * 1.46, 0.009, 0.009);
+    s.castShadow = false;
+  }
+  peg(group, h.off * hw, -R - 0.15, -0.22, false);
+  return (age) => {
+    const I = hold(age, 0.06, 0.26);
+    wood.emissiveIntensity = 0.5 * I;
+    strM.emissiveIntensity = 1.4 * I;
+    body.position.y = -R - kick(age, 0.08);
+    body.rotation.z = wob(age, 0.07, 19, 5.5);
+  };
+}
+
+function gramophone(h, group, color, theta) {
+  const { body, s, baseRot } = roundBody(h, group, theta, 0.2);
+  const gG = new THREE.Group();
+  body.add(gG);
+  const hornM = glowMat(color, { roughness: 0.2, metalness: 0.88, side: THREE.DoubleSide });
+  const boxM = std({ color: 0x6e4225, roughness: 0.55 });
+  // 木质留声机底座 + 黑胶盘 + 标志性大喇叭花
+  mesh(box(), boxM, gG, 0, -0.26, 0, 0.56, 0.22, 0.44);
+  mesh(geo('grDisc', () => new THREE.CylinderGeometry(0.22, 0.22, 0.03, 24)), M.black, gG, -0.02, -0.14, 0.02);
+  const hornGeo = geo('grHorn', () => {
+    const pts = [[0.03, 0], [0.06, 0.14], [0.14, 0.28], [0.3, 0.4], [0.36, 0.43]].map(([x, y]) => new THREE.Vector2(x, y));
+    return new THREE.LatheGeometry(pts, 28);
+  });
+  const horn = mesh(hornGeo, hornM, gG, -0.12, -0.05, -0.02);
+  horn.rotation.z = -0.82;
+  horn.rotation.x = 0.22;
+  peg(body, 0, 0, -0.08, false, -ZB / s);
+  return (age) => {
+    const I = hold(age, 0.08, 0.28);
+    hornM.emissiveIntensity = 0.85 * I;
+    const k = kick(age, 0.16);
+    horn.scale.set(1 + k * 0.7, 1 + k * 0.4, 1 + k * 0.7);
+    gG.rotation.z = wob(age, 0.14, 15, 4.5);
+    body.rotation.z = baseRot;
+  };
+}
+
+function metronome(h, group, color, theta) {
+  const { body, s, baseRot } = roundBody(h, group, theta, 0.15);
+  const wood = glowMat(color, { roughness: 0.45 });
+  const face = std({ color: 0xf4ecd8, roughness: 0.65 });
+  const pyr = geo('metPyr', () => new THREE.CylinderGeometry(0.11, 0.36, 0.76, 4).rotateY(Math.PI / 4));
+  mesh(pyr, wood, body, 0, -0.02, 0);
+  mesh(box(), face, body, 0, 0.02, 0.16, 0.18, 0.56, 0.05);
+  const pend = new THREE.Group();
+  pend.position.set(0, -0.24, 0.2);
+  body.add(pend);
+  mesh(box(), M.metal, pend, 0, 0.28, 0, 0.028, 0.58, 0.025);
+  mesh(box(), M.gold, pend, 0, 0.36, 0.015, 0.1, 0.08, 0.05);
+  peg(body, 0, 0, -0.08, false, -ZB / s);
+  return (age, t = 0) => {
+    wood.emissiveIntensity = 0.55 * hold(age, 0.06, 0.24);
+    pend.rotation.z = 0.42 * Math.sin(t * 4.2 + h.r1 * 6) + wob(age, 0.35, 16, 4.5);
+    body.rotation.z = baseRot;
+  };
+}
+
+function lamp(h, group, color, theta) {
+  const { body, s, baseRot } = roundBody(h, group, theta, 0.15);
+  const lG = new THREE.Group();
+  body.add(lG);
+  const shadeM = glowMat(color, { roughness: 0.55, side: THREE.DoubleSide });
+  const bulbM = glowMat(0xfff1b8, { roughness: 0.2 });
+  const shadeGeo = geo('lampShade', () => new THREE.CylinderGeometry(0.22, 0.42, 0.38, 28, 1, false));
+  mesh(shadeGeo, shadeM, lG, 0, 0.18, 0);
+  mesh(sphere(), bulbM, lG, 0, 0.02, 0, 0.12, 0.12, 0.12);
+  mesh(geo('lampPole', () => new THREE.CylinderGeometry(0.04, 0.04, 0.38, 12)), M.gold, lG, 0, -0.18, 0);
+  mesh(geo('lampBase', () => new THREE.CylinderGeometry(0.22, 0.26, 0.06, 24)), M.gold, lG, 0, -0.37, 0);
+  peg(body, 0, 0, -0.08, false, -ZB / s);
+  return (age) => {
+    const I = hold(age, 0.12, 0.34);
+    shadeM.emissiveIntensity = 0.25 + 1.05 * I;
+    bulbM.emissiveIntensity = 0.6 + 1.4 * I;
+    lG.rotation.z = wob(age, 0.18, 15, 4.5);
+    body.rotation.z = baseRot;
+  };
+}
+
+function headphone(h, group, color, theta) {
+  const { body, s, baseRot } = roundBody(h, group, theta, 0.2);
+  const hpG = new THREE.Group();
+  body.add(hpG);
+  const bandM = glowMat(color, { roughness: 0.32, metalness: 0.2 });
+  const padM = std({ color: 0x2a2d36, roughness: 0.78 });
+  const arc = geo('hpArc', () => new THREE.TorusGeometry(0.36, 0.055, 12, 28, Math.PI));
+  mesh(arc, bandM, hpG, 0, 0.02, 0);
+  const cupGeo = geo('hpCup', () => new THREE.CylinderGeometry(0.18, 0.18, 0.14, 24).rotateZ(Math.PI / 2));
+  const cL = mesh(cupGeo, bandM, hpG, -0.35, -0.12, 0);
+  const cR = mesh(cupGeo, bandM, hpG, 0.35, -0.12, 0);
+  mesh(cupGeo, padM, hpG, -0.27, -0.12, 0, 0.7, 0.94, 0.94);
+  mesh(cupGeo, padM, hpG, 0.27, -0.12, 0, 0.7, 0.94, 0.94);
+  peg(body, 0, 0, -0.08, false, -ZB / s);
+  const dir = h.r2 < 0.5 ? -1 : 1;
+  return (age) => {
+    const I = hold(age, 0.08, 0.26);
+    bandM.emissiveIntensity = 0.8 * I;
+    const k = kick(age, 0.18);
+    cL.scale.set(1 + k, 1 + k * 0.6, 1 + k * 0.6);
+    cR.scale.set(1 + k, 1 + k * 0.6, 1 + k * 0.6);
+    hpG.rotation.z = wob(age, 0.22 * dir, 16, 4.5);
+    body.rotation.z = baseRot;
+  };
+}
+
 // ------------------------------------------------------------------ 图片立牌（assets/props 里的透明图）
 // 一张图 = 一块厚厚的模切立牌：正面是图，后面叠几层白色剪影当厚度；影子按图的轮廓投。贴图要先用 loadPics 读进来
 
@@ -1017,6 +1731,8 @@ const BUILD = {
   bar, tile, book, drum, flower, cloud, umbrella, sun, heart, star, bell, mushroom,
   piano, cassette, cymbal, donut, macaron, lotus, keycap, tamb,
   note, vinyl, moon, cat, bear, bunny, duck, balloon, lollipop, strawberry, lantern, planet, snowflake, leaf, fish, mic,
+  fan, guqin, jade, sax, coffee, guitar, plane, chalkboard, synth, disco,
+  pipa, flute, teacup, eguitar, amp, bolt, tv, cocktail, boombox, skateboard, crown, violin, gramophone, metronome, lamp, headphone,
 };
 const DEFAULT_PALETTE = {
   bar: ['#74c0fc', '#ffd43b', '#ff8fab', '#8ce99a', '#b197fc', '#ffa94d'],
@@ -1055,6 +1771,32 @@ const DEFAULT_PALETTE = {
   leaf: ['#69c46d', '#94d82d', '#fcc419', '#ff922b', '#e8590c'],
   fish: ['#ff922b', '#4dabf7', '#ff6b6b', '#ffd43b', '#f783ac'],
   mic: ['#ff6b6b', '#4dabf7', '#ffd43b', '#b197fc'],
+  fan: ['#c94a38', '#4f8a74', '#d4a24c', '#e6a87c', '#6a8caf'],
+  guqin: ['#6e3f24', '#4d2b18', '#8a5230'],
+  jade: ['#5fb39b', '#76c7ae', '#4e9680', '#a3d9c5'],
+  sax: ['#e8b954', '#d9a441', '#f2cb6d'],
+  coffee: ['#f2e4cf', '#d49a6a', '#c87d4b', '#7a9e7e'],
+  guitar: ['#d49a5a', '#c07a42', '#e2b26e'],
+  plane: ['#4dabf7', '#ff6b6b', '#ffd43b', '#69db7c'],
+  chalkboard: ['#ffd43b', '#ff8fab', '#74c0fc', '#a9e34b'],
+  synth: ['#00f5d4', '#ff2e93', '#fee440', '#9b5de5', '#00bbf9'],
+  disco: ['#e2e8f0', '#00f5d4', '#ff70a6', '#ffd43b'],
+  pipa: ['#c07a42', '#9e5a2b', '#d99b56'],
+  flute: ['#53945f', '#437c4e', '#76b37d'],
+  teacup: ['#2b6cb0', '#3b82c4', '#1e4e8c'],
+  eguitar: ['#e03131', '#ff5722', '#ffd43b', '#339af0', '#e64980'],
+  amp: ['#ff6b35', '#ffd43b', '#ff2e63', '#00d4ff'],
+  bolt: ['#ffe066', '#ff4d6d', '#00f5d4', '#ff922b'],
+  tv: ['#ff7eb3', '#70d6ff', '#ffd670', '#c77dff', '#e08e45'],
+  cocktail: ['#ff5ea8', '#00e5c8', '#ffb703', '#a855f7'],
+  boombox: ['#ff4d6d', '#ffd43b', '#4dabf7', '#9b5de5', '#343a40'],
+  skateboard: ['#ff595e', '#ffca3a', '#1982c4', '#8ac926', '#6a4c93'],
+  crown: ['#f5c542', '#ffd966', '#e0a82e'],
+  violin: ['#a85226', '#8c3f19', '#c46b34'],
+  gramophone: ['#e5b54c', '#d49e35', '#f2cb6d'],
+  metronome: ['#8f552b', '#6b3b1b', '#b06d3b'],
+  lamp: ['#ffd89b', '#ffb86c', '#f5cba7', '#a8dadc'],
+  headphone: ['#ff6b81', '#4dabf7', '#ffd43b', '#9775fa', '#63e6be'],
 };
 
 // 同一段落里可以混用几种道具；调色板里的颜色按道具各取各的（太阳永远是暖色之类的交给 plan 决定）

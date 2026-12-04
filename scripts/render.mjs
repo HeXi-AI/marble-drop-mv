@@ -15,7 +15,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const ENGINE = join(ROOT, 'engine');
 const [mode = 'video', projArg = '.', ...rest] = process.argv.slice(2);
 const PROJ = resolve(projArg);
-const opt = { w: 1080, h: 1920, fps: 60, jobs: 4, crf: 16, quality: 0.95, cols: 6 };
+const opt = { w: 1080, h: 1920, fps: 60, jobs: 4, crf: 22, maxrate: '5M', quality: 0.93, cols: 6 };
 const positional = [];
 for (let i = 0; i < rest.length; i++) {
   if (rest[i].startsWith('--')) { opt[rest[i].slice(2)] = rest[i + 1] === undefined || rest[i + 1].startsWith('--') ? true : rest[++i]; } else positional.push(rest[i]);
@@ -187,7 +187,9 @@ if (mode === 'serve') {
       const page = await open({ render: 1 });
       const ff = spawn('ffmpeg', [
         '-v', 'error', '-y', '-f', 'image2pipe', '-framerate', String(opt.fps), '-c:v', 'mjpeg', '-i', '-',
-        '-c:v', 'libx264', '-preset', 'medium', '-crf', String(opt.crf), '-pix_fmt', 'yuv420p', '-g', String(opt.fps),
+        '-c:v', 'libx264', '-preset', 'medium', '-crf', String(opt.crf),
+        ...(opt.maxrate && opt.maxrate !== '0' ? ['-maxrate', String(opt.maxrate), '-bufsize', '10M'] : []),
+        '-pix_fmt', 'yuv420p', '-g', String(opt.fps * 3),
         '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-color_range', 'tv', seg,
       ], { stdio: ['pipe', 'inherit', 'inherit'] });
       const closed = new Promise((res, rej) => ff.on('close', c => (c ? rej(new Error('ffmpeg exit ' + c)) : res())));
@@ -211,7 +213,7 @@ if (mode === 'serve') {
     const r = spawnSync('ffmpeg', [
       '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', join(tmp, 'list.txt'), '-i', audio,
       '-filter_complex', `[1:a]${af.join(',')}[a]`, '-map', '0:v', '-map', '[a]',
-      '-c:v', 'copy', '-c:a', 'aac', '-b:a', '256k', '-shortest', '-movflags', '+faststart', out,
+      '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', out,
     ], { stdio: 'inherit' });
     if (r.status) throw new Error('合成失败');
     console.log(`成片 → ${out}`);

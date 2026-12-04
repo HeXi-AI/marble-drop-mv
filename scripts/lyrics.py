@@ -121,16 +121,20 @@ def mix_frames(path, bar=0.0):
 
 
 def flux_onsets(L, rms, loose=False):
-    """起音：superflux（和前两帧“沿频率取最大”后的谱相比，颤音不会被当成起音）。
-    用合成的谐波音标定过，检测时刻比真实起音早不到 3 ms。返回 [(t, 强度 0~1+)] 和每帧响度(dB)。"""
+    """起音：superflux + 频段归一化共振峰变化检测（颤音不会被误判，连唱转音/柔声换字也能抓到），
+    并做三点抛物线插值把时间精度从 10 ms 细化到 ~2 ms。返回 [(t, 强度 0~1+)] 和每帧响度(dB)。"""
     n = len(L)
     flux = np.zeros(n)
     prev = L[:-2]
     mx = np.maximum(np.maximum(np.roll(prev, 1, axis=1), prev), np.roll(prev, -1, axis=1))
-    flux[2:] = np.maximum(L[2:] - mx, 0).sum(1)
+    # 融合常规谱通量与行归一化谱变化（捕捉音高/元音切换时的共振峰突变，适合国风/爵士连唱）
+    diff_raw = np.maximum(L[2:] - mx, 0).sum(1)
+    normL = L / (np.linalg.norm(L, axis=1, keepdims=True) + 1e-6)
+    diff_shape = np.maximum(normL[2:] - normL[:-2], 0).sum(1)
+    flux[2:] = diff_raw / (np.percentile(diff_raw, 99.5) + 1e-9) + 0.28 * diff_shape / (np.percentile(diff_shape, 99.5) + 1e-9)
     f = flux / (np.percentile(flux, 99.5) + 1e-9)
     db = 20 * np.log10(rms / (np.percentile(rms, 99) + 1e-9) + 1e-6)
-    w, m = int(0.05 * FPS), int(0.5 * FPS)
+    w, m = int(0.045 * FPS), int(0.5 * FPS)
     avg = np.convolve(f, np.ones(2 * m + 1) / (2 * m + 1), mode='same')
     out = []
     for i in range(w, len(f) - w):
@@ -138,7 +142,11 @@ def flux_onsets(L, rms, loose=False):
             continue
         ok = (f[i] > avg[i] * 1.05 + 0.015 and db[min(len(db) - 1, i + 3)] > -42) if loose else (f[i] > avg[i] * 1.25 + 0.05 and db[min(len(db) - 1, i + 3)] > -38)
         if ok:
-            out.append((i / FPS, float(f[i])))
+            # 三点抛物线 sub-frame 插值
+            y0, y1, y2 = float(f[i - 1]), float(f[i]), float(f[i + 1])
+            denom = y0 - 2 * y1 + y2
+            delta = float(np.clip(0.5 * (y0 - y2) / denom, -0.5, 0.5)) if abs(denom) > 1e-12 else 0.0
+            out.append(((i + delta) / FPS, float(f[i])))
     return out, db
 
 
@@ -400,12 +408,18 @@ def main():
                  '三个来源都没搜到歌词。可以：换个写法再搜（--song / --artist），或把带时间轴的歌词存成 .lrc 用 --lrc 给我；'
                  '纯音乐 / 不要歌词就跳过这一步（全部踩拍点）')
 
-    # 2. 人声信号：有干净人声就用，没有就从整首歌里粗提
-    voc = work / 'vocals.wav'
-    if a.separate and not voc.exists():
+    # 2. 多轨音源信号：有干净四轨就用，没有且传了 --separate 就先跑 Demucs 并用干净鼓轨重算 beats.json
+    voc, drm = work / 'vocals.wav', work / 'drums.wav'
+    if a.separate and (not voc.exists() or not drm.exists()):
         r = subprocess.run([sys.executable, str(HERE / 'vocals.py'), str(proj)])
         if r.returncode or not voc.exists():
-            print('人声分离没装成功（看上面的报错），先用不分离的默认模式继续')
+            print('多轨分离没装成功（看上面的报错），先用不分离的默认模式继续')
+    if drm.exists() and not beats.get('stems', {}).get('drums'):
+        print('检测到干净鼓点轨 work/drums.wav，重新做多轨精准节拍分析…')
+        r = subprocess.run([sys.executable, str(HERE / 'analyze.py'), str(audio), '-o', str(work / 'beats.json')])
+        if r.returncode == 0:
+            beats = json.loads((work / 'beats.json').read_text(encoding='utf-8'))
+            dur = beats['duration']
     clean = voc.exists()
     if clean:
         print('人声信号：干净人声 work/vocals.wav')
@@ -545,7 +559,7 @@ def main():
                 c['k'].append(None)
                 continue
             kk, ts = per[n]
-            d, sc = line_shift(ts, env, typical, 0.3 if clean else 0.0, 0.6)
+            d, sc = line_shift(ts, env, typical, 0.35 if clean else 0.14, 0.55 if clean else 1.25)
             n_ok += len(kk) if sc >= 0.35 else 0
             v = [None] * len(ln['units'])
             for k, t in zip(kk, ts):
